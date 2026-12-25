@@ -1,3 +1,4 @@
+import { demo, downloadReport } from './platform.js'
 import { descriptions } from './findings.js'
 import { CompareButton } from './guide.js'
 import { useState } from 'react'
@@ -278,10 +279,17 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
           </h2>
           <div className="actions">
             {c.target !== 'custom' && <CompareButton config={c} busy={run.verdict === 'Running'} />}
-            <a href={'/api/report?run=' + run.id} download className="btn">
-              <Download size={15} />
-              Export JSON
-            </a>
+            {demo ? (
+              <button className="btn" onClick={() => downloadReport(run.id)}>
+                <Download size={15} />
+                Export JSON
+              </button>
+            ) : (
+              <a href={'/api/report?run=' + run.id} download className="btn">
+                <Download size={15} />
+                Export JSON
+              </a>
+            )}
             <button className="btn" onClick={() => start(c)}>
               <RotateCcw size={15} />
               Run again

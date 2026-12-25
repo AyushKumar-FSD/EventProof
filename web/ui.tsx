@@ -1,3 +1,4 @@
+import { demo } from './platform.js'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -66,7 +67,8 @@ export const stateColors: Record<State, string> = {
 }
 
 export async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch('/api/' + path, {
+  if (demo && path !== 'benchmarks') return (await demo.request(path, body)) as T
+  const res = await fetch(demo ? './benchmark-results.json' : '/api/' + path, {
     signal,
     ...(body
       ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }

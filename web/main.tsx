@@ -1,3 +1,4 @@
+import { demo, repository } from './platform.js'
 import { Jobs } from './jobs.js'
 import { ListChecks } from 'lucide-react'
 import { Findings } from './findings.js'
@@ -49,7 +50,13 @@ const links = {
   transactions: [CreditCard, 'Transactions', 'Inspect payment states, event sequences and side effects.'],
   log: [Webhook, 'Webhook logs', 'Explore individual requests, response codes and delivery times.'],
   dead: [Inbox, 'Dead letter queue', 'Inspect undelivered events and replay them after recovery.'],
-  endpoints: [Plug, 'Endpoints', 'Choose a demo receiver or configure your own sandbox.'],
+  endpoints: [
+    Plug,
+    'Endpoints',
+    demo
+      ? 'Choose one of the two built-in receivers.'
+      : 'Choose a demo receiver or configure your own sandbox.',
+  ],
   benchmarks: [
     ChartNoAxesCombined,
     'Benchmarks',
@@ -132,6 +139,20 @@ function Endpoints({ summary, choose }: { summary: Summary; choose: (t: Config['
   )
 }
 function Setup() {
+  if (demo)
+    return (
+      <section className="card prose">
+        <h2>About this browser demo</h2>
+        <p>
+          This tab runs the simulation engine against an in-memory SQLite ledger. HTTP responses and network
+          faults are simulated. Reloading starts a fresh session.
+        </p>
+        <p>
+          For real HTTP delivery to your authorized sandbox, follow the{' '}
+          <a href={repository + '/blob/main/docs/integration.md'}>local setup guide</a>.
+        </p>
+      </section>
+    )
   return (
     <section className="card prose">
       <h2>Connect a sandbox</h2>
@@ -173,8 +194,8 @@ function Docs() {
       <section className="card prose">
         <h2>Test duplicate handling</h2>
         <p>
-          <a href="#guide">Guided demo</a> · <a href="/openapi.json">OpenAPI specification</a> ·{' '}
-          <a href="/metrics">Prometheus metrics</a>
+          <a href="#guide">Guided demo</a> · <a href="./openapi.json">OpenAPI specification</a> ·{' '}
+          {demo ? <a href={repository}>Source on GitHub</a> : <a href="/metrics">Prometheus metrics</a>}
         </p>
         <ol>
           <li>
@@ -247,12 +268,15 @@ function App() {
   const { value: summary, error, version: loaded } = useData<Summary>('summary', version)
   const refresh = () => tick((n) => n + 1)
   useEffect(() => {
-    const live = new EventSource('/api/live')
-    live.onmessage = () => {
-      connect(true)
-      refresh()
-    }
-    live.onerror = () => connect(false)
+    const live = demo ? undefined : new EventSource('/api/live')
+    const unsubscribe = demo?.subscribe(refresh)
+    if (live) {
+      live.onmessage = () => {
+        connect(true)
+        refresh()
+      }
+      live.onerror = () => connect(false)
+    } else connect(true)
     const navigate = () => {
       route(location.hash)
       menu(false)
@@ -262,7 +286,8 @@ function App() {
     const timer = setInterval(() => clock((n) => n + 1), 15000)
     window.addEventListener('hashchange', navigate)
     return () => {
-      live.close()
+      live?.close()
+      unsubscribe?.()
       clearInterval(timer)
       window.removeEventListener('hashchange', navigate)
     }
@@ -400,7 +425,7 @@ function App() {
       {mobile && <button className="backdrop" aria-label="Close navigation" onClick={() => menu(false)} />}
       <aside>
         <a className="brand" href="#dashboard" onClick={() => menu(false)}>
-          <img width="32" height="32" src="/logo.svg" alt="" />
+          <img width="32" height="32" src="./logo.svg" alt="" />
           EventProof
         </a>
         <nav>
@@ -431,7 +456,7 @@ function App() {
           <a href={'#' + section}>{links[section][1]}</a>
           <div className={'live ' + (!online ? 'offline' : '')}>
             <i />
-            {online ? (summary?.busy ? 'Running' : 'System online') : 'Connecting'}
+            {online ? (summary?.busy ? 'Running' : demo ? 'Browser demo' : 'System online') : 'Connecting'}
           </div>
           <em />
           <button
@@ -489,6 +514,17 @@ function App() {
               )}
             </div>
           </div>
+          {demo && (
+            <div className="demo-info">
+              <FlaskConical size={17} />
+              <span>
+                <b>Interactive sandbox</b> · Simulated HTTP in this tab. Reload to reset.
+              </span>
+              <a className="text-link" href={repository} target="_blank" rel="noreferrer">
+                GitHub ↗
+              </a>
+            </div>
+          )}
           {summary ? (
             content(summary)
           ) : (

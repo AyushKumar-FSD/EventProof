@@ -2,7 +2,15 @@
 
 [Start here](../README.md) · [Payment rules](payment-lifecycle.md) · [Integration](integration.md) · [Experiments](benchmarking.md)
 
-## Two execution paths
+## Public interactive demo
+
+[GitHub Pages](https://ayushkumar-fsd.github.io/EventProof/) hosts static files from `dist/pages`. The [build](../site/build.mjs) bundles the React interface, [shared scheduler](../server/runner.ts), planner, evaluator, [payment ledger](../server/ledger.ts) and history store. A small [SQLite adapter](../site/sqlite.ts) uses [sql.js](https://github.com/sql-js/sql.js) in WebAssembly. A fresh in-memory database and temporary Web Crypto signing key belong to each page instance.
+
+The [browser receiver](../site/demo.ts) simulates transport and HTTP statuses. It has no outbound delivery capability. The production-style HTTP adapter, external sandbox configuration, database credentials and durable worker processes stay on the local server. In the public demo, only the load experiment charts use recorded Node.js results. All session metrics come from browser execution.
+
+Use `npm run build:demo` to build the site and run its scenario checks. Serve `dist/pages` over HTTPS or localhost, with the correct MIME type for WebAssembly. The [Actions workflow](../.github/workflows/checks.yml) runs the application and Compose tests before uploading this directory. Only main in the original repository deploys. See [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+## Local execution paths
 
 ```mermaid
 flowchart TD

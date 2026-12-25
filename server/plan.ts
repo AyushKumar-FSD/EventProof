@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import {
   baseline,
   defaults,
@@ -48,7 +47,7 @@ export function validate(input: unknown, custom: boolean): Config {
   return c
 }
 
-const uid = (prefix: string) => prefix + '_' + randomUUID().replaceAll('-', '').slice(0, 20)
+const uid = (prefix: string) => prefix + '_' + crypto.randomUUID().replaceAll('-', '').slice(0, 20)
 
 export function plan(c: Config, runId: number, index: number): Transaction {
   const id = uid('txn')

@@ -1,12 +1,14 @@
 # Presenting EventProof
 
+[Live demo](https://ayushkumar-fsd.github.io/EventProof/) · [Source and setup](../README.md)
+
 ## Two-minute interview walkthrough
 
 **0–20 seconds.** A customer pays once. The gateway has to retry when it cannot tell if the shop processed a confirmation. Ask what a second HTTP 200 actually proves.
 
-**20–50 seconds.** Choose **Compare backends**. Point to the two green HTTP responses on both sides, then the order counts. The two executions use different payment IDs for isolation. Within each execution the duplicate reuses its event ID.
+**20–50 seconds.** Choose **Compare backends**. Point to the two HTTP 200 responses on both sides, then the order counts. The two executions use different payment IDs for isolation. Within each execution the duplicate reuses its event ID.
 
-**50–80 seconds.** Open **Inspect transaction**. Explain why claiming the event in one database transaction and creating the order in another can lose an order after a crash. Open **Receiver logic** or show the [actual implementation](../server/webhook.ts). Then describe the **Different IDs, one payment** case. A unique event ID alone cannot enforce one order per payment.
+**50–80 seconds.** Open **Inspect transaction**. Explain why claiming the event in one database transaction and creating the order in another can lose an order after a crash. Open **Receiver logic** or show the [actual implementation](../server/ledger.ts). Then describe the **Different IDs, one payment** case. A unique event ID alone cannot enforce one order per payment.
 
 **80–105 seconds.** Open **Benchmarks → Consistency by injection**. Explain the four-copy test and why the delivery metric stayed at 100%. Use the [trial data](benchmarking.md) to distinguish controlled outcomes from production claims.
 

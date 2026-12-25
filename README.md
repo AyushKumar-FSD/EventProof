@@ -1,5 +1,7 @@
 # EventProof
 
+**[Launch interactive demo](https://ayushkumar-fsd.github.io/EventProof/)** · [Try the guided comparison](https://ayushkumar-fsd.github.io/EventProof/#guide) · [![Build, Docker and deployment](https://github.com/AyushKumar-FSD/EventProof/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/AyushKumar-FSD/EventProof/actions/workflows/checks.yml)
+
 **Can two HTTP 200 responses hide a duplicate order?** A customer pays ₹1,000 once. The gateway sends the same confirmation twice. Both requests succeed, but a shop that creates an order on every delivery now owes the customer two shipments.
 
 EventProof lets you reproduce this bug, inspect the committed effects and run the same test against a corrected handler. It uses signed HTTP webhooks, simulated INR payments and two local receivers. You can also test one authorized sandbox you control.
@@ -7,6 +9,12 @@ EventProof lets you reproduce this bug, inspect the committed effects and run th
 [Watch the 48-second walkthrough](docs/eventproof.mp4) · [27 scenarios](docs/payment-lifecycle.md) · [Architecture](docs/architecture.md) · [Benchmark data](docs/benchmarking.md) · [API and CI](docs/integration.md) · [Interview walkthrough](docs/portfolio.md)
 
 ![EventProof dashboard with delivery, transaction consistency, critical issues and the activity chart](docs/screenshots/dashboard.jpg)
+
+## Explore without installing
+
+Open the [live demo](https://ayushkumar-fsd.github.io/EventProof/) and click **Compare backends**. Run any of the 27 scenarios, inspect transactions and recover a missing event. Each browser tab starts with its own temporary SQLite database. Reloading resets the session.
+
+The public demo simulates HTTP responses and transport faults in the browser. Its timings measure browser execution. The load experiment charts use the recorded Node.js benchmarks. Run the local version for actual HTTP delivery, private test endpoints, Prometheus or PostgreSQL workers.
 
 ## Run it locally
 
@@ -25,7 +33,7 @@ Open the [local dashboard](http://127.0.0.1:3000). The first launch runs [25 dem
 1. Choose **Compare backends** on the dashboard. This sends two copies of one confirmation to each receiver. Both accept both deliveries.
 2. Select **Play** or a delivery step. Compare event IDs within one receiver and inspect the order count after each acknowledgement. The faulty receiver records two orders. The corrected receiver records one.
 3. Expand **Receiver logic** and open **Inspect transaction**. Review the expected outcome, measured state, diagnosis and correction. The corrected receiver commits the event claim and the order together.
-4. Try **Server crash** in the [guided demo](http://127.0.0.1:3000/#guide). Look for an order committed before the 500. A retry can recover delivery and still duplicate a business operation. Also try **Out-of-order events**, **Invalid signature** and **Double refund**.
+4. Try **Server crash** in the [guided demo](https://ayushkumar-fsd.github.io/EventProof/#guide). Look for an order committed before the 500. A retry can recover delivery and still duplicate a business operation. Also try **Out-of-order events**, **Invalid signature** and **Double refund**.
 5. For recovery, choose **New simulation → Endpoint outage → Corrected backend**. Run it, open the new item in **Dead letter queue**, and choose **Recover event**. Compare the failed original with the replay, then export JSON from the run report.
 
 ![Side-by-side demo showing two acknowledged deliveries, two orders on the left and one on the right](docs/screenshots/comparison.jpg)
@@ -58,11 +66,11 @@ The default [CI suite](eventproof.config.json) tests the corrected receiver. An 
 
 - [Connect a sandbox and call the REST API](docs/integration.md) using the [example receiver](examples/receiver.mjs), [OpenAPI description](http://127.0.0.1:3000/openapi.json) and [Prometheus gauges](http://127.0.0.1:3000/metrics).
 - [Explore the state machine and failure cases](docs/payment-lifecycle.md), then see how [the runner](server/engine.ts), [evaluator](server/plan.ts) and [findings rules](shared/findings.ts) turn receipts into evidence.
-- [Run the optional worker queue](docs/architecture.md#run-postgresql-workers) with PostgreSQL 17 and [Docker Compose](compose.yaml). The [CI workflow](.github/workflows/checks.yml) exercises the CLI, application and queue, validates Compose and builds the image.
+- [Run the optional worker queue](docs/architecture.md#run-postgresql-workers) with PostgreSQL 17 and [Docker Compose](compose.yaml). The [CI workflow](.github/workflows/checks.yml) exercises the CLI, application and queue, checks a real Compose job and deploys the browser demo from main.
 
 ## Boundaries
 
-Use this as a private, single-operator lab. The web app has no user authentication or tenant isolation. Keep it on loopback and keep real credentials, money and live business operations out of the sandbox. Custom destinations require explicit authorization and lower load limits. The background queue is restricted to demo receivers. The crash scenarios inject failures at specific processing stages. Historical results recorded by earlier versions retain their original interpretation.
+Keep the Node.js server in a private, single-operator environment. The server has no user authentication or tenant isolation. Keep it on loopback and keep real credentials, money and live business operations out of the sandbox. Custom destinations require explicit authorization and lower load limits. The background queue is restricted to demo receivers. The crash scenarios inject failures at specific processing stages. Historical results recorded by earlier versions retain their original interpretation.
 
 [MIT license](LICENSE) · Copyright © 2026 EventProof contributors
 

@@ -9,5 +9,5 @@
     "outDir": "dist",
     "verbatimModuleSyntax": true
   },
-  "include": ["server", "shared", "web", "test"]
+  "include": ["server", "shared", "web", "test", "site"]
 }

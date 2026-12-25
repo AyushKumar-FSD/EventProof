@@ -1,3 +1,4 @@
+import { demo } from './platform.js'
 import { useState } from 'react'
 import type { Config } from '../shared/model.js'
 import { num, useData, Empty } from './ui.js'
@@ -140,13 +141,17 @@ export function Experiments() {
         </div>
       </details>
       <p className="note">
-        Local benchmark suite ·{' '}
+        {demo ? 'Recorded Node.js HTTP benchmarks' : 'Local benchmark suite'} ·{' '}
         {axis === 'retries'
           ? 'One HTTP 503 per payment.'
           : axis === 'concurrency'
             ? 'One success request per payment.'
             : 'Four concurrent copies per injected payment.'}{' '}
-        <a className="text-link" href="/api/benchmarks" download="benchmark-results.json">
+        <a
+          className="text-link"
+          href={demo ? './benchmark-results.json' : '/api/benchmarks'}
+          download="benchmark-results.json"
+        >
           Download trials
         </a>
       </p>

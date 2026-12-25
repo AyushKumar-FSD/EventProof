@@ -7,7 +7,7 @@ import { Store } from './store.js'
 import { Engine } from './engine.js'
 import { UserError } from './plan.js'
 import { seed } from './demo.js'
-import { scenarios, rates } from '../shared/model.js'
+import { query } from './queries.js'
 
 export async function application(
   path: string,
@@ -52,11 +52,7 @@ export async function application(
         }
         if (p === '/api/jobs' && queue) return json(await queue.submit(body), 202)
         if (p === '/api/compare') {
-          if (!body || typeof body !== 'object' || Array.isArray(body) || body.target === 'custom')
-            throw new UserError('Compare the two local receivers only.')
-          const faulty = await engine.start({ ...body, target: 'faulty' }).done
-          const fixed = await engine.start({ ...body, target: 'fixed' }).done
-          return json([faulty, fixed])
+          return json(await engine.compare(body))
         }
         if (p === '/api/runs') {
           const { run, done } = engine.start(body)
@@ -103,47 +99,16 @@ export async function application(
           res.write('data: connected\n\n')
           return
         }
-        if (p === '/api/findings') return json(store.findings())
-        if (p === '/api/summary')
-          return json({
-            queue: !!queue,
-            runs: store.runs(),
-            busy: engine.busy,
-            dead: store.deadCount(),
-            endpoint: custom?.url,
-          })
-        const run = Number(s.get('run') || 0),
-          offset = Number(s.get('offset') || 0)
-        if (![run, offset].every((n) => Number.isSafeInteger(n) && n >= 0))
-          throw new UserError('Invalid page or run.')
-        if (p === '/api/tx' && s.has('id')) {
-          const tx = store.tx(s.get('id')!)
-          if (tx) return json({ ...tx, original: store.original(tx.id) })
-        } else if (p === '/api/report' && run) {
-          const item = store.run(run)
-          if (item) {
-            res.setHeader('Content-Disposition', 'attachment; filename=eventproof-' + run + '.json')
-            const [scenario, description, recommendation] = scenarios[item.config.scenario]
-            const metrics = rates(item.stats)
-            return json({
-              run: item,
-              scenario,
-              description,
-              recommendation,
-              metrics,
-              transactions: store.originalTransactions(run),
-              recoveries: store.history(run),
-            })
+        if (p.startsWith('/api/')) {
+          const result = query(engine, p, s, !!queue)
+          if (result !== undefined) {
+            if (p === '/api/report')
+              res.setHeader(
+                'Content-Disposition',
+                'attachment; filename=eventproof-' + Number(s.get('run')) + '.json',
+              )
+            return json(result)
           }
-        } else if (['/api/tx', '/api/log', '/api/dead', '/api/audit'].includes(p)) {
-          return json(
-            store.page(
-              p.slice(5) as 'tx' | 'log' | 'dead' | 'audit',
-              run,
-              (s.get('q') ?? '').slice(0, 100),
-              offset,
-            ),
-          )
         }
         const files: Record<string, [string, string]> = {
           '/': ['web/index.html', 'text/html; charset=utf-8'],
