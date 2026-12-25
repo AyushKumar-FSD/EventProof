@@ -1,0 +1,9 @@
+{
+  "target": "fixed",
+  "scenarios": ["duplicate", "concurrent", "reordered", "invalid", "refund", "claimCrash"],
+  "thresholds": {
+    "minimumConsistency": 100,
+    "maximumP95Ms": 500,
+    "maximumCriticalIssues": 0
+  }
+}

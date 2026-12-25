@@ -1,0 +1,6 @@
+{
+  "target": "custom",
+  "authorized": false,
+  "scenarios": ["duplicate", "concurrent", "invalid", "distinct"],
+  "thresholds": {"minimumConsistency": 100, "maximumCriticalIssues": 0}
+}

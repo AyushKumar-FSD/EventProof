@@ -1,0 +1,45 @@
+services:
+  app:
+    build: .
+    environment:
+      EVENTPROOF_CONTAINER: "1"
+      DATABASE_URL: postgres://eventproof:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a random hex string}@db:5432/eventproof
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - history:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/summary').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: eventproof
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: eventproof
+    volumes:
+      - queue:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U eventproof"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  worker:
+    build: .
+    command: ["node","dist/server/worker.js"]
+    environment:
+      DATABASE_URL: postgres://eventproof:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/eventproof
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+    restart: on-failure
+volumes:
+  history:
+  queue:

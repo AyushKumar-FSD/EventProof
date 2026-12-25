@@ -14,3 +14,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm run cli -- run suite
+      - name: Validate the container configuration
+        run: POSTGRES_PASSWORD=ci_dummy docker compose config --quiet
+      - name: Build the deployment image
+        run: docker build -t eventproof-ci .

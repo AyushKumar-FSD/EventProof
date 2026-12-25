@@ -158,6 +158,7 @@ function Docs() {
     <>
       <section className="card prose">
         <h2>Test duplicate handling</h2>
+      <p><a href="#guide">Guided demo</a> · <a href="/openapi.json">OpenAPI specification</a> · <a href="/metrics">Prometheus metrics</a></p>
         <ol>
           <li>
             Start a new simulation with <b>Duplicate payment</b> and the faulty backend.
@@ -178,7 +179,7 @@ function Docs() {
       </section>
       <Setup />
       <section className="card prose">
-        <h2>Metric definitions</h2>
+        <h2>Metric definitions</h2><p>Idempotency means only one business operation happens even when the same payment notification is received repeatedly. Replay sends a saved event again. The dead letter queue holds events awaiting manual recovery.</p>
         <p>
           Delivery success counts 2xx responses over attempted requests, including retries and invalid
           signature tests. Recovery counts unique events with a failure followed by success. Withheld events
@@ -192,8 +193,8 @@ function Docs() {
         </p>
         <p>
           Response time includes reading the response. P95 uses nearest rank. Requests per second includes
-          original run time spent waiting for backoff. Manual replays update outcomes and latency while
-          original throughput stays fixed. A dash indicates no eligible samples.
+          original run time spent waiting for backoff. Recovery attempts appear separately. The
+          original execution stays fixed. A dash indicates no eligible samples.
         </p>
       </section>
     </>

@@ -76,8 +76,8 @@ export function receipt(value: unknown): Receipt | undefined {
     return { state, orders, refunds,refundedAmount:Number.isSafeInteger(refundedAmount)&&refundedAmount!>=0?refundedAmount:undefined, duplicate: typeof duplicate === 'boolean' ? duplicate : undefined }
 }
 
-export async function listen(server: Server, port = 0) {
-  server.listen(port, '127.0.0.1')
+export async function listen(server: Server, port = 0,host='127.0.0.1') {
+  server.listen(port,host)
   await once(server, 'listening')
   const addr = server.address()
   if (!addr || typeof addr === 'string') throw new Error('No TCP listener')

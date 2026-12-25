@@ -2,6 +2,8 @@
   "name": "eventproof",
   "version": "1.0.0",
   "private": true,
+  "license":"MIT",
+  "bin":{"eventproof":"dist/server/cli.js"},
   "type": "module",
   "engines": { "node": ">=22.15" },
   "scripts": {
@@ -9,16 +11,20 @@
     "start": "node dist/server/main.js",
     "dev": "npm run build && npm start",
     "test": "tsc && node --test dist/test/*.test.js",
+    "cli":"node dist/server/cli.js",
+    "worker":"node dist/server/worker.js",
     "benchmark": "tsc && node dist/server/benchmark.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",
     "lucide-react": "^0.577.0",
+    "pg":"^8.16.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "@types/pg":"^8.15.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "esbuild": "^0.27.0",

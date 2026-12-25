@@ -1,3 +1,4 @@
+import {spec} from './openapi.js'
 import { createServer, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { sample, listen, readBody, endpoint } from './webhook.js'
@@ -68,6 +69,14 @@ export async function application(
           return json(await engine.replay(body.txId, body.eventId, body.authorized === true))
       }
       if (req.method === 'GET') {
+        if(p==='/openapi.json')return json(spec)
+        if(p==='/api/benchmarks')return json(JSON.parse(await readFile('benchmark-results.json','utf8')))
+        if(p==='/metrics'){
+          const runs=store.runs()
+          const gauges={runs:runs.length,dead_letters:store.deadCount(),busy:Number(engine.busy),transactions:runs.reduce((n,r)=>n+r.stats.completed,0),delivery_attempts:runs.reduce((n,r)=>n+r.stats.attempts,0),issues:runs.reduce((n,r)=>n+r.stats.issues,0)}
+          res.writeHead(200,{'Content-Type':'text/plain; version=0.0.4; charset=utf-8'}).end(Object.entries(gauges).map(([name,value])=>'# TYPE eventproof_'+name+' gauge\\neventproof_'+name+' '+value+'\\n').join(''))
+          return
+        }
         if (p === '/api/live') {
           res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' })
           clients.add(res)
@@ -137,7 +146,7 @@ export async function application(
       json({ error: 'Internal error. Check the server log.' }, 500)
     }
   })
-  const url = await listen(server, port)
+  const url = await listen(server, port,process.env.EVENTPROOF_CONTAINER==='1'?'0.0.0.0':'127.0.0.1')
   const store = new Store(path)
   const demo = await sample(store.db)
   const engine = new Engine(store, demo, custom, changed)
