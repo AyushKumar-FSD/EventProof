@@ -74,7 +74,7 @@ export async function application(
         if(p==='/metrics'){
           const runs=store.runs()
           const gauges={runs:runs.length,dead_letters:store.deadCount(),busy:Number(engine.busy),transactions:runs.reduce((n,r)=>n+r.stats.completed,0),delivery_attempts:runs.reduce((n,r)=>n+r.stats.attempts,0),issues:runs.reduce((n,r)=>n+r.stats.issues,0)}
-          res.writeHead(200,{'Content-Type':'text/plain; version=0.0.4; charset=utf-8'}).end(Object.entries(gauges).map(([name,value])=>'# TYPE eventproof_'+name+' gauge\\neventproof_'+name+' '+value+'\\n').join(''))
+          res.writeHead(200,{'Content-Type':'text/plain; version=0.0.4; charset=utf-8'}).end(Object.entries(gauges).map(([name,value])=>'# TYPE eventproof_'+name+' gauge\neventproof_'+name+' '+value+'\n').join(''))
           return
         }
         if (p === '/api/live') {

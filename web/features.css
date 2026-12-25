@@ -1,3 +1,9 @@
+.experiments .legend{flex-wrap:wrap;margin-bottom:18px}
+.experiments summary{margin:18px 22px;color:var(--accent);font-weight:550}
+.bar-group{display:grid;grid-template-columns:50px 1fr;align-items:center;gap:12px;padding:6px 22px;font-size:13px}
+.bar{display:flex;align-items:center;gap:10px;height:19px;padding-right:95px}
+.bar span{height:9px;border-radius:3px;transition:width .22s;min-width:1px}
+.bar small{white-space:nowrap;width:0;overflow:visible}
 .filters{padding:0 22px 18px}.filters select{max-width:100%}
 .finding{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:15px 22px;border-top:1px solid var(--border)}
 .finding p{font-size:12px;margin-top:4px}

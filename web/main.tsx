@@ -1,5 +1,6 @@
 import {Findings} from './findings.js'
 import {TriangleAlert} from 'lucide-react'
+import {Experiments} from './experiments.js'
 import { Guide, CompareButton } from './guide.js'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
@@ -312,7 +313,7 @@ function App() {
       case 'log':
         return <Logs dead={section === 'dead'} version={version} />
       case 'benchmarks':
-        return <Benchmarks runs={runs} />
+        return <><Experiments/><Benchmarks runs={runs}/></>
       case 'audit':
         return <AuditLog version={version} />
       case 'docs':
