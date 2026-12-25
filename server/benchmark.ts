@@ -16,7 +16,7 @@ const groups=[]
 const trials=5
 const workloads=[
   ...[0,10,25,50,100].flatMap(injection=>['concurrent','crash'].map(scenario=>({scenario,injection,count:100,concurrency:4,retries:2}))),
-  ...[1,2,8,16].map(concurrency=>({scenario:'concurrent',injection:100,count:100,concurrency,retries:2})),
+  ...[1,2,4,8,16].map(concurrency=>({scenario:'succeeded',injection:0,count:100,concurrency,retries:2})),
   ...[50,250].map(count=>({scenario:'concurrent',injection:100,count,concurrency:4,retries:2})),
   ...[0,1,2,3].map(retries=>({scenario:'retry',injection:100,count:50,concurrency:16,retries}))
 ]

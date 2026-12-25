@@ -17,8 +17,8 @@ export function Experiments(){
   const {value,error}=useData<{groups:Group[],trials:number,node:string,os:string}>('benchmarks',0)
   if(!value?.groups)return <section className="card"><Empty error={error} loading={!error&&!value}>Run npm run benchmark to collect trials.</Empty></section>
   const [axis,metric,unit]=views[view]
-  const rows=value.groups.filter(({config:c})=>axis==='retries'?c.scenario==='retry':
-    c.scenario==='concurrent'&&(axis==='concurrency'||c.concurrency===4)&&(axis==='injection'||c.injection===100)&&(axis==='count'||c.count===100))
+  const rows=value.groups.filter(({config:c})=>axis==='retries'?c.scenario==='retry':axis==='concurrency'?c.scenario==='succeeded':
+    c.scenario==='concurrent'&&c.concurrency===4&&(axis==='injection'||c.injection===100)&&(axis==='count'||c.count===100))
     .sort((a,b)=>a.config[axis]-b.config[axis])
   const max=unit==='%'?100:Math.max(1,...rows.map(r=>r[metric]?.median??0))
   const labels=[...new Set(rows.map(r=>r.config[axis]))]
@@ -33,6 +33,6 @@ export function Experiments(){
     </div></div>)}
     <details><summary>Trial ranges and latency percentiles</summary><div className="scroll"><table><thead><tr><th>{axis}</th><th>Receiver</th><th>Min – max</th><th>P50</th><th>P95</th><th>P99</th><th>Handler mean</th></tr></thead>
     <tbody>{rows.map(r=><tr key={r.config.target+r.config[axis]}><td>{r.config[axis]}</td><td>{r.config.target}</td><td>{r[metric].min} – {r[metric].max}{unit}</td>{[r.p50,r.p95,r.p99,r.receiver].map((v,i)=><td key={i}>{v?v.median+' ms':'—'}</td>)}</tr>)}</tbody></table></div></details>
-    <p className="note">Local benchmark suite · {axis==='retries'?'One HTTP 503 per payment.':'Four concurrent copies per injected payment.'} <a className="text-link" href="/api/benchmarks" download="benchmark-results.json">Download trials</a></p>
+    <p className="note">Local benchmark suite · {axis==='retries'?'One HTTP 503 per payment.':axis==='concurrency'?'One success request per payment.':'Four concurrent copies per injected payment.'} <a className="text-link" href="/api/benchmarks" download="benchmark-results.json">Download trials</a></p>
   </section>
 }
