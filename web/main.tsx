@@ -1,3 +1,5 @@
+import {Jobs} from './jobs.js'
+import {ListChecks} from 'lucide-react'
 import {Findings} from './findings.js'
 import {TriangleAlert} from 'lucide-react'
 import {Experiments} from './experiments.js'
@@ -35,6 +37,7 @@ import './style.css'
 import './features.css'
 
 const links = {
+  jobs:[ListChecks,'Background jobs','Submit isolated workloads to the PostgreSQL worker queue.'],
   findings:[TriangleAlert,'Findings','Investigate payment errors, delivery gaps and slow responses.'],
   guide:[BookOpen,'Guided demo','Follow one payment through two receivers and inspect each decision.'],
   dashboard: [LayoutDashboard, 'Dashboard', 'Monitor payment simulations and webhook reliability.'],
@@ -149,7 +152,16 @@ npm start`}</pre>
       <pre>{'{"state":"succeeded","orders":1,"refunds":0,"duplicate":false}'}</pre>
       <p>
         Use transaction totals after the operation. A successful HTTP response without a valid receipt
-        confirms delivery only. EventProof marks the business outcome unverified.
+        confirms delivery only. Supply refundedAmount in paise when testing partial refunds.
+      </p>
+      <p>
+        Optionally set <code>SANDBOX_VERIFY_URL</code> to a separate path on the same origin.
+        It receives a signed POST with the transaction ID after delivery. Return the same transactionId
+        and the latest committed totals. A missing or mismatched lookup leaves the outcome unverified.
+      </p>
+      <p>
+        Signature tests send one valid control to a separate test payment and four invalid requests.
+        Accept the control with 2xx and reject the other four with 400, 401 or 403. Rejecting everything is inconclusive.
       </p>
     </section>
   )
@@ -174,8 +186,7 @@ function Docs() {
         <p>
           Run <b>Endpoint outage</b> to exhaust automatic retries. Open the{' '}
           <a href="#dead">dead letter queue</a>, select the payment, then recover the event. Replays reuse the
-          original ID and body. The audit log retains the original verdict and the report reflects the latest
-          outcome.
+          original ID and body. Reports keep the original verdict and show the latest recovery separately. Export JSON to review every replay.
         </p>
       </section>
       <Setup />
@@ -301,8 +312,9 @@ function App() {
     if (screen === 'transaction')
       return <Timeline id={arg} version={version} summary={data} refresh={refresh} />
     switch (section) {
+      case 'jobs':return data.queue?<Jobs/>:<section className="card prose">Enable DATABASE_URL and start a worker to queue demo workloads.</section>
       case 'findings':return <Findings version={version}/>
-      case 'guide':return <Guide ids={hash.slice(1).split('/').slice(1).map(Number)} busy={data.busy}/>
+      case 'guide':return <Guide initial={data.runs.find(r=>r.id===Number(arg))?.config.scenario} ids={hash.slice(1).split('/').slice(1).map(Number)} busy={data.busy}/>
       case 'dashboard':
         return <Dashboard runs={shown} version={version}/>
       case 'simulations':
@@ -355,7 +367,7 @@ function App() {
           <h4>Workspace</h4>
           {nav(['dashboard', 'simulations', 'transactions', 'log', 'dead','findings'])}
           <h4>Developer</h4>
-          {nav(['endpoints', 'benchmarks', 'audit'])}
+          {nav(['endpoints', 'benchmarks', 'audit'])}{summary?.queue&&nav(['jobs'])}
         </nav>
         <div className="side-foot">
           <Sandbox />

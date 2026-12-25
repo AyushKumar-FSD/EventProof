@@ -1,0 +1,64 @@
+{
+  "node": "v22.20.0",
+  "postgres": "17.12",
+  "config": {
+    "target": "fixed",
+    "scenario": "delayed",
+    "count": 1,
+    "delay": 300
+  },
+  "jobsPerBatch": 8,
+  "warmupBatchesPerSetting": 1,
+  "results": [
+    {
+      "trial": 1,
+      "workers": 1,
+      "ms": 3301.74
+    },
+    {
+      "trial": 2,
+      "workers": 1,
+      "ms": 3290.21
+    },
+    {
+      "trial": 3,
+      "workers": 1,
+      "ms": 3273.26
+    },
+    {
+      "trial": 4,
+      "workers": 1,
+      "ms": 3287.44
+    },
+    {
+      "trial": 5,
+      "workers": 1,
+      "ms": 3252.8
+    },
+    {
+      "trial": 1,
+      "workers": 2,
+      "ms": 2036.37
+    },
+    {
+      "trial": 2,
+      "workers": 2,
+      "ms": 2015.14
+    },
+    {
+      "trial": 3,
+      "workers": 2,
+      "ms": 2007.76
+    },
+    {
+      "trial": 4,
+      "workers": 2,
+      "ms": 2045.07
+    },
+    {
+      "trial": 5,
+      "workers": 2,
+      "ms": 1972.76
+    }
+  ]
+}

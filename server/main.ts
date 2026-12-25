@@ -1,3 +1,4 @@
+import {openQueue} from './queue.js'
 import { mkdirSync } from 'node:fs'
 import { application } from './http.js'
 import { endpoint } from './webhook.js'
@@ -8,7 +9,7 @@ const app = await application(
   'data/eventproof.sqlite',
   Number(process.env.PORT ?? 3000),
   process.env.DEMO !== '0',
-  custom,
+  custom,process.env.DATABASE_URL?await openQueue(process.env.DATABASE_URL):undefined,
 )
 console.log('EventProof listening on ' + app.url)
 await app.ready

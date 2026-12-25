@@ -209,6 +209,7 @@ export interface Run {
   endpoint?: string
 }
 export interface Summary {
+  queue?:boolean
   runs: Run[]
   dead: number
   endpoint?: string

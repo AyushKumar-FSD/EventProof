@@ -1,3 +1,4 @@
+import type {Queue} from './queue.js'
 import {spec} from './openapi.js'
 import { createServer, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -12,7 +13,7 @@ export async function application(
   path: string,
   port: number,
   loadDemo: boolean,
-  custom?: ReturnType<typeof endpoint>,
+  custom?: ReturnType<typeof endpoint>,queue?:Queue,
 ) {
   const clients = new Set<ServerResponse>()
   let timer: NodeJS.Timeout | undefined
@@ -48,6 +49,7 @@ export async function application(
         } catch {
           throw new UserError('Expected JSON up to 8 KB.')
         }
+        if(p==='/api/jobs'&&queue)return json(await queue.submit(body),202)
         if(p==='/api/compare'){
           if(!body||typeof body!=='object'||Array.isArray(body)||body.target==='custom')throw new UserError('Compare the two local receivers only.')
           const faulty=await engine.start({...body,target:'faulty'}).done
@@ -69,6 +71,7 @@ export async function application(
           return json(await engine.replay(body.txId, body.eventId, body.authorized === true))
       }
       if (req.method === 'GET') {
+        if(p==='/api/jobs'&&queue)return json(await queue.list(s.get('id')))
         if(p==='/openapi.json')return json(spec)
         if(p==='/api/benchmarks')return json(JSON.parse(await readFile('benchmark-results.json','utf8')))
         if(p==='/metrics'){
@@ -87,7 +90,7 @@ export async function application(
         if(p==='/api/findings')return json(store.findings())
         if (p === '/api/summary')
           return json({
-            runs: store.runs(),
+            queue:!!queue,runs: store.runs(),
             busy: engine.busy,
             dead: store.deadCount(),
             endpoint: custom?.url,
