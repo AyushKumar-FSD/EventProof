@@ -1,6 +1,7 @@
+import { Guests, Refusal, Stream } from './guests.js'
 import type { Queue } from './queue.js'
 import { spec } from './openapi.js'
-import { createServer, type ServerResponse } from 'node:http'
+import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { sample, listen, readBody, endpoint } from './webhook.js'
 import { Store } from './store.js'
@@ -16,14 +17,44 @@ export async function application(
   custom?: ReturnType<typeof endpoint>,
   queue?: Queue,
 ) {
-  const clients = new Set<ServerResponse>()
-  let timer: NodeJS.Timeout | undefined
-  function changed() {
-    timer ??= setTimeout(() => {
-      timer = undefined
-      for (const client of clients) client.write('data: update\n\n')
-    }, 150)
+  const stream = new Stream()
+  const store = new Store(path)
+  const demo = await sample(store.db)
+  const engine = new Engine(store, demo, custom, stream.changed)
+  const web = await serve(port, queue, { engine, stream, owner: '' })
+  const ready = loadDemo && !store.runs().length ? seed(engine) : Promise.resolve()
+  return {
+    ...web,
+    engine,
+    ready,
+    close() {
+      web.close()
+      stream.close()
+      demo.server.closeAllConnections()
+      demo.server.close()
+      store.db.close()
+    },
   }
+}
+
+export async function hosted(port: number, guests: Guests) {
+  await guests.init()
+  const web = await serve(port, guests.queue, undefined, guests)
+  return {
+    ...web,
+    async close() {
+      web.close()
+      await guests.close()
+    },
+  }
+}
+
+async function serve(
+  port: number,
+  queue?: Queue,
+  local?: { engine: Engine; stream: Stream; owner: string },
+  guests?: Guests,
+) {
   const hostnames = new Set<string>()
   const server = createServer(async (req, res) => {
     res.setHeader(
@@ -38,9 +69,19 @@ export async function application(
     }
     try {
       const { host, origin } = req.headers
-      if (!host || !hostnames.has(host) || (origin && origin !== 'http://' + host))
+      if (guests) guests.check(req)
+      else if (!host || !hostnames.has(host) || (origin && origin !== 'http://' + host))
         return json({ error: 'Forbidden origin.' }, 403)
       const { pathname: p, searchParams: s } = new URL(req.url!, 'http://' + host)
+      if (req.method === 'GET' && p === '/healthz') {
+        if (queue) await queue.db.query('SELECT 1')
+        return json({ status: 'ok', mode: guests ? 'hosted' : 'local', revision: process.env.REVISION })
+      }
+      if (req.method === 'GET' && p === '/') await guests?.cookie(req, res)
+      const session =
+        guests && (p.startsWith('/api/') || p === '/metrics') ? await guests.session(req) : undefined
+      const workspace = session ?? local
+      if (!workspace && req.method !== 'GET') return json({ error: 'Not found.' }, 404)
       if (req.method === 'POST') {
         if (req.headers['content-type']?.split(';')[0] !== 'application/json')
           return json({ error: 'JSON required.' }, 415)
@@ -50,33 +91,46 @@ export async function application(
         } catch {
           throw new UserError('Expected JSON up to 8 KB.')
         }
-        if (p === '/api/jobs' && queue) return json(await queue.submit(body), 202)
-        if (p === '/api/compare') {
-          return json(await engine.compare(body))
+        const { engine, owner } = workspace!
+        let release = session ? await guests!.reserve(session, p, body) : undefined
+        try {
+          if (p === '/api/jobs' && queue) return json(await queue.submit(body, owner), 202)
+          if (p === '/api/compare') return json(await engine.compare(body))
+          if (p === '/api/runs') {
+            const { run, done, ready } = engine.start(body)
+            const finish = release
+            release = undefined
+            done
+              .catch((err) => {
+                console.error('Simulation interrupted', err.message)
+                if (local) {
+                  process.exitCode = 1
+                  server.close()
+                  server.closeAllConnections()
+                  local.engine.demo.server.close()
+                }
+              })
+              .finally(finish)
+            await ready
+            return json(run, 202)
+          }
+          if (p === '/api/replay' && typeof body?.txId === 'string' && typeof body.eventId === 'string')
+            return json(await engine.replay(body.txId, body.eventId, body.authorized === true))
+        } finally {
+          release?.()
         }
-        if (p === '/api/runs') {
-          const { run, done } = engine.start(body)
-          done.catch((err) => {
-            console.error(err)
-            process.exitCode = 1
-            server.close()
-            server.closeAllConnections()
-            demo.server.close()
-          })
-          return json(run, 202)
-        }
-        if (p === '/api/replay' && typeof body?.txId === 'string' && typeof body.eventId === 'string')
-          return json(await engine.replay(body.txId, body.eventId, body.authorized === true))
       }
       if (req.method === 'GET') {
-        if (p === '/api/jobs' && queue) return json(await queue.list(s.get('id')))
+        if (p === '/api/jobs' && queue) return json(await queue.list(s.get('id'), workspace!.owner))
         if (p === '/openapi.json') return json(spec)
         if (p === '/api/benchmarks') return json(JSON.parse(await readFile('benchmark-results.json', 'utf8')))
         if (p === '/metrics') {
-          const runs = store.runs()
+          const { engine } = workspace!
+          const store = engine.store
+          const runs = await store.runs()
           const gauges = {
             runs: runs.length,
-            dead_letters: store.deadCount(),
+            dead_letters: await store.deadCount(),
             busy: Number(engine.busy),
             transactions: runs.reduce((n, r) => n + r.stats.completed, 0),
             delivery_attempts: runs.reduce((n, r) => n + r.stats.attempts, 0),
@@ -93,14 +147,12 @@ export async function application(
           return
         }
         if (p === '/api/live') {
-          res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' })
-          clients.add(res)
-          res.on('close', () => clients.delete(res))
-          res.write('data: connected\n\n')
+          workspace!.stream.subscribe(res)
           return
         }
         if (p.startsWith('/api/')) {
-          const result = query(engine, p, s, !!queue)
+          const result = await query(workspace!.engine, p, s, !!queue)
+          if (session && p === '/api/summary') return json({ ...result, expires: session.expires })
           if (result !== undefined) {
             if (p === '/api/report')
               res.setHeader(
@@ -126,32 +178,27 @@ export async function application(
       }
       json({ error: 'Not found.' }, 404)
     } catch (error) {
+      if (error instanceof Refusal) return json({ error: error.message }, error.status)
       if (error instanceof UserError) return json({ error: error.message }, 400)
       console.error(error)
       json({ error: 'Internal error. Check the server log.' }, 500)
     }
   })
   const url = await listen(server, port, process.env.EVENTPROOF_CONTAINER === '1' ? '0.0.0.0' : '127.0.0.1')
-  const store = new Store(path)
-  const demo = await sample(store.db)
-  const engine = new Engine(store, demo, custom, changed)
   hostnames.add(new URL(url).host)
   hostnames.add(new URL(url).host.replace('127.0.0.1', 'localhost'))
+  server.requestTimeout = 10000
+  server.headersTimeout = 10000
   const heartbeat = setInterval(() => {
-    for (const client of clients) client.write(': live\n\n')
+    for (const res of local?.stream.clients ?? []) res.write(': live\n\n')
+    guests?.heartbeat()
   }, 15000)
-  server.on('close', () => clearInterval(heartbeat))
-  const ready = loadDemo && !store.runs().length ? seed(engine) : Promise.resolve()
   return {
     url,
-    engine,
-    ready,
     close() {
+      clearInterval(heartbeat)
       server.closeAllConnections()
       server.close()
-      demo.server.closeAllConnections()
-      demo.server.close()
-      store.db.close()
     },
   }
 }

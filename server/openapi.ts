@@ -57,7 +57,7 @@ export const spec = {
     title: 'EventProof sandbox API',
     version: '2.0.0',
     description:
-      'Single-operator loopback API. Custom targets require server configuration and authorized=true. Limits are 10 payments, two workers and four copies for custom destinations.',
+      'Private loopback API or isolated HTTPS guest sessions. Hosted clients first GET / and send their guest cookie and exact Origin on POST. Hosted limits are 20 payments, 4 parallel, 4 copies, 1500 ms delay and 500 ms base wait. Custom targets require configuration and authorized=true. Hosted custom targets require owner verification and allow one payment and at most two retries.',
   },
   paths: {
     '/api/summary': get('List runs and latest recovery summaries'),
