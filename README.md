@@ -1,10 +1,16 @@
 # EventProof
 
-A local reliability lab for simulated payments. Run the same signed webhooks through two receivers, compare their effects on orders and refunds, then recover failed deliveries. All dashboard numbers come from recorded runs. No gateway keys or financial accounts are needed.
+**Can two HTTP 200 responses hide a duplicate order?** A customer pays ₹1,000 once. The gateway sends the same confirmation twice. Both requests succeed, but a shop that creates an order on every delivery now owes the customer two shipments.
 
-## Start
+EventProof lets you reproduce this bug, inspect the committed effects and run the same test against a corrected handler. It uses signed HTTP webhooks, simulated INR payments and two local receivers. You can also test one authorized sandbox you control.
 
-Install Node.js 22.15+ with npm. The recorded run used Node 22.20.0 on Windows. The built-in SQLite module prints an experimental warning on this version.
+[Watch the 48-second walkthrough](docs/eventproof.mp4) · [27 scenarios](docs/payment-lifecycle.md) · [Architecture](docs/architecture.md) · [Benchmark data](docs/benchmarking.md) · [API and CI](docs/integration.md) · [Interview walkthrough](docs/portfolio.md)
+
+![EventProof dashboard with delivery, transaction consistency, critical issues and the activity chart](docs/screenshots/dashboard.jpg)
+
+## Run it locally
+
+Use Node.js 22.15 or later with npm. The recorded runs used 22.20.0, which prints an experimental warning for built-in SQLite.
 
 ```sh
 npm ci
@@ -12,128 +18,53 @@ npm run build
 npm start
 ```
 
-Open [EventProof on loopback](http://127.0.0.1:3000). On an empty database the runner executes [25 local workloads](server/demo.ts). Watch progress in the dashboard. The **All time** filter includes that history even after a day. Set `DEMO=0` before first start for an empty database. `npm run dev` rebuilds and starts the app. Restart after source changes.
+Open the [local dashboard](http://127.0.0.1:3000). The first launch runs [25 demo workloads](server/demo.ts) against loopback receivers. Wait for the runner to finish, or set `DEMO=0` before first launch for an empty workspace. Reload after rebuilding. No gateway account, Docker or external database is required for this path.
 
-## A three-minute walkthrough
+## Two-minute demo
 
-1. Choose **New simulation** and send the default ₹1,000 duplicate payment to **Faulty backend**. Open the transaction. Both successful HTTP attempts carry the same event ID, yet the order count rises to two.
-2. Return to the run report and select **Try corrected backend**. Confirm the same workload. The corrected handler recognizes the repeat and preserves one order. Compare both run IDs in **Benchmarks**. Download the evidence from **Export JSON**.
-3. Run **Server crash** against each backend. The first request commits before HTTP 500. Watch the retry succeed and compare the order counts. A recovered delivery can still leave a duplicate order.
-4. Run **Endpoint outage**. The demo responds with 503 through all retries. In **Dead letter queue**, open the failed payment and select **Recover event**. The injected outage ends for manual recovery. Verify the original attempts, new response, updated verdict and audit trail.
-5. Try **Out-of-order events**, **Double refund**, **Invalid signature** and **Concurrent duplicates**. Increase the transaction count to enable the injection slider. The first rounded fraction gets the selected fault, with ordinary successful payments filling the remaining workload.
+1. Choose **Compare backends** on the dashboard. This sends two copies of one confirmation to each receiver. Both accept both deliveries.
+2. Select **Play** or a delivery step. Compare event IDs within one receiver and inspect the order count after each acknowledgement. The faulty receiver records two orders. The corrected receiver records one.
+3. Expand **Receiver logic** and open **Inspect transaction**. Review the expected outcome, measured state, diagnosis and correction. The corrected receiver commits the event claim and the order together.
+4. Try **Server crash** in the [guided demo](http://127.0.0.1:3000/#guide). Look for an order committed before the 500. A retry can recover delivery and still duplicate a business operation. Also try **Out-of-order events**, **Invalid signature** and **Double refund**.
+5. For recovery, choose **New simulation → Endpoint outage → Corrected backend**. Run it, open the new item in **Dead letter queue**, and choose **Recover event**. Compare the failed original with the replay, then export JSON from the run report.
 
-## Engineering model
+![Side-by-side demo showing two acknowledged deliveries, two orders on the left and one on the right](docs/screenshots/comparison.jpg)
 
-- [Shared contracts and scenarios](shared/model.ts) define all 17 cases. [Planning and evaluation](server/plan.ts) build expected side effects independently of receiver responses. A duplicate confirmation should create exactly one order. Two full refund events with distinct IDs should yield one refund.
-- [The runner](server/engine.ts) schedules bounded async transaction workers. Each worker sends real HTTP requests to a private loopback receiver or a preconfigured sandbox. Event versions and IDs survive redelivery. Timeouts, resets, 408, 429 and 5xx responses trigger up to three retries with 100, 200 and 400 ms backoff. Manual replay is a single extra attempt with a fresh signature. A deliberately invalid signature stays invalid.
-- [The sample backend](server/webhook.ts) runs on its own ephemeral loopback port with a process-private token. The faulty variant intentionally ignores signatures, ordering and deduplication. The corrected one verifies the raw body, checks a five-minute timestamp window and writes a unique event claim and payment changes inside one SQLite transaction. Newer versions can move an absent or pending payment forward. A successful payment can be refunded once. Stale and invalid transitions leave the projection unchanged.
-- [SQLite in WAL mode](server/store.ts) stores planned transactions before sending. Attempt history, the transaction snapshot and dead letter membership are written together. The sample payment commit is independent of acknowledgement. After restart unfinished deliveries are quarantined for manual recovery because the remote effect may already exist. The audit trail records the original run result and subsequent replay operations. Reports show current outcomes.
-- [The HTTP server](server/http.ts) serves the compiled React app, JSON endpoints and server-sent events. Notifications are coalesced over 150 ms. The browser fetches updated run summaries and paginated evidence. SVG charts display run-level observations.
+## Measured results
 
-## Automated checks and benchmarks
+The [saved experiment](benchmark-results.json) contains **210 trials, 20,000 payments and 37,900 attempted requests**, excluding warm-ups. In the four-copy experiment below, each receiver processed five 100-payment trials at full injection. The same correctness counts held in every trial.
+
+| Per 100 payments | Faulty | Corrected |
+| --- | ---: | ---: |
+| HTTP 2xx responses | 400 / 400 | 400 / 400 |
+| Consistent payments | 0 / 100 | 100 / 100 |
+| Repeated deliveries identified | 0 / 300 | 300 / 300 |
+| Issues detected | 100 | 0 |
+| Median P95 response time | 55.91 ms | 47.01 ms |
+
+A separate [PostgreSQL experiment](worker-results.json) measured eight jobs with a 300 ms delay each. Median batch time was 3.29 s with one worker and 2.02 s with two. These observations apply to this local workload. See the [methodology, ranges and limitations](docs/benchmarking.md) before citing them.
+
+## Use it in development
 
 ```sh
 npm test
+npm run cli -- run suite
+npm run cli -- run duplicate-payment
+npm run cli -- report
 npm run benchmark
 ```
 
-[Integration tests](test/engine.test.ts) exercise real HTTP receivers, all scenarios, bounds, origin checks, signature verification, replay, restart recovery, and an authorized local test destination with redirects disabled. Tests and benchmarks use isolated databases. The benchmark replaces [benchmark-results.json](benchmark-results.json) with new observations. No benchmark sends requests to custom URLs.
+The default [CI suite](eventproof.config.json) tests the corrected receiver. An unexpected outcome, unverified result or exceeded threshold fails the command. Reports go to `data/cli-results.json`. The benchmark writes new measurements to `benchmark-results.json`. The dashboard reads the saved benchmark separately from your live simulations.
 
-The included measurement covers **1,600 transactions and 3,000 attempted requests** following a separate 20-payment warm-up. Each of two workloads ran at 0%, 25%, 50% and 100% injection, with 100 payments per receiver per level, four transaction workers and up to two retries. These are single samples on one machine. The sender, receiver and SQLite share a process. They measure this test harness, including disk writes, scheduling and backoff. Repeat locally before citing throughput.
+- [Connect a sandbox and call the REST API](docs/integration.md) using the [example receiver](examples/receiver.mjs), [OpenAPI description](http://127.0.0.1:3000/openapi.json) and [Prometheus gauges](http://127.0.0.1:3000/metrics).
+- [Explore the state machine and failure cases](docs/payment-lifecycle.md), then see how [the runner](server/engine.ts), [evaluator](server/plan.ts) and [findings rules](shared/findings.ts) turn receipts into evidence.
+- [Run the optional worker queue](docs/architecture.md#run-postgresql-workers) with PostgreSQL 17 and [Docker Compose](compose.yaml). The [CI workflow](.github/workflows/checks.yml) exercises the CLI, application and queue, validates Compose and builds the image.
 
-| Workload at 100% injection | Receiver | 2xx / requests | Consistent | Duplicate recall | Peak in flight | Requests/s | P95 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Four concurrent copies | Faulty | 400 / 400 | 0 / 100 | 0% | 16 | 294.77 | 65.30 ms |
-| Four concurrent copies | Corrected | 400 / 400 | 100 / 100 | 100% | 16 | 395.26 | 55.03 ms |
-| Error after commit | Faulty | 100 / 200 | 0 / 100 | 0% | 4 | 59.56 | 22.81 ms |
-| Error after commit | Corrected | 100 / 200 | 100 / 100 | 100% | 4 | 60.17 | 21.78 ms |
+## Boundaries
 
-### How to read results
+Use this as a private, single-operator lab. The web app has no user authentication or tenant isolation. Keep it on loopback and keep real credentials, money and live business operations out of the sandbox. Custom destinations require explicit authorization and lower load limits. The background queue is restricted to demo receivers. The crash scenarios inject failures at specific processing stages. Historical results recorded by earlier versions retain their original interpretation.
 
-| Measurement | Definition |
-| --- | --- |
-| Delivery success | 2xx responses divided by attempted requests, including retries, signature rejection probes and manual replays. Withheld notifications are excluded. |
-| Recovery | Unique events with a failure followed by success divided by events with a failure. Includes withheld events. Expected signature rejections are excluded. |
-| Consistency | Final state, orders and refunds all equal expected values, divided by transactions with known outcomes. The donut includes only reported payment states. |
-| Duplicate precision and recall | TP / (TP + FP) and TP / (TP + FN). Compare explicit duplicate flags against earlier observed receipts for the same event, including a confirmed commit before the demo 500. External responses may complete out of order, and the scorer cannot observe hidden writes. |
-| Average and P95 | Time through reading the HTTP response, with nearest-rank P95. Network failures and timeouts have separate elapsed times in the logs. |
-| Throughput and concurrency | Original requests divided by elapsed run seconds including backoff. Peak simultaneous sender requests is an observation at the chosen workload, not a capacity guarantee. Manual replays update delivery and latency metrics but leave initial throughput unchanged. |
-| Issues | Number of findings across transactions. A single payment can have more than one finding. |
-
-Missing denominators appear as a dash in the UI or null in JSON. Dashboard sparklines follow up to 20 recent runs. The larger chart shows the selected run window and uses run numbers on the horizontal axis.
-
-## Connect an authorized receiver
-
-Only use dedicated test environments you have permission to exercise. A test marker cannot prevent a misconfigured receiver from performing real operations. Keep live payment code and credentials out of this setup.
-
-Configure an exact URL and shared test key in the server process. For example, with an existing test listener on port 4000, run these PowerShell commands before starting EventProof.
-
-```powershell
-$env:SANDBOX_URL = "http://127.0.0.1:4000/webhooks"
-$env:SANDBOX_SECRET = node -e "console.log('whsec_'+require('node:crypto').randomBytes(32).toString('base64'))"
-npm start
-```
-
-Provision the same secret in your receiver using a private channel. Use HTTPS outside loopback. URLs with embedded credentials, fragments or query strings are rejected. Paths appear in reports and must contain no secrets. The browser cannot choose arbitrary destinations. Redirects are never followed. Changing the configured destination disables custom replays for the previous one. Custom requests and replays require explicit authorization.
-
-Each POST contains `webhook-id`, `webhook-timestamp` and `webhook-signature` headers using [Standard Webhooks v1](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md). Verify the exact body before parsing. Use the base64-decoded part of the signing secret as the HMAC-SHA256 key. The signed message joins ID, Unix timestamp and raw body with periods. The body uses EventProof's own schema, with amounts in paise. The following is an illustrative payload.
-
-```json
-{
-  "id": "evt_example",
-  "type": "payment.succeeded",
-  "timestamp": "2026-01-01T12:00:00.000Z",
-  "test": true,
-  "data": {
-    "transactionId": "txn_example",
-    "amount": 100000,
-    "currency": "INR",
-    "state": "succeeded",
-    "version": 1
-  }
-}
-```
-
-Acknowledge with 2xx and return the committed state and cumulative operation counts for the transaction. Supply a boolean duplicate decision to enable duplicate scoring.
-
-```json
-{"state":"succeeded","orders":1,"refunds":0,"duplicate":false}
-```
-
-A bare 2xx confirms delivery only. For external endpoints, returned totals are self-reported and are not independent database verification. The invalid-signature scenario expects HTTP 400, 401 or 403. Only the whitelisted receipt fields are saved, with an 8 KiB response limit. The app generates its own sandbox events and does not require or impersonate a gateway.
-
-## Local API
-
-Send JSON with `Content-Type: application/json`. The following starts a local run and retrieves its report after completion.
-
-```powershell
-$base = "http://127.0.0.1:3000/api"
-$body = @{scenario="concurrent";target="fixed";count=20;copies=4;concurrency=4;injection=50} | ConvertTo-Json
-$run = Invoke-RestMethod -Method Post -Uri "$base/runs" -ContentType application/json -Body $body
-do {
-  Start-Sleep -Milliseconds 300
-  $result = Invoke-RestMethod "$base/report?run=$($run.id)"
-} while ($result.run.verdict -eq "Running")
-$result.metrics
-```
-
-| Route | Purpose |
-| --- | --- |
-| GET /api/summary | Run snapshots, queue depth, busy status and configured destination |
-| POST /api/runs | Start a [validated configuration](server/plan.ts), returning 202 and run ID |
-| GET /api/live | Server-sent change notifications |
-| GET /api/tx, /api/log, /api/dead, /api/audit | Pages of 20 rows, with optional run, offset and q filters |
-| GET /api/tx?id=… | Transaction including payloads, expected and actual effects and all attempts |
-| GET /api/report?run=… | Download the full simulation report as JSON |
-| POST /api/replay | Send txId and eventId from the original transaction. Custom calls also require authorized set to true. |
-
-Local jobs allow 1–250 transactions, 1–16 workers, 2–8 copies and a peak of 16 simultaneous requests. Custom jobs allow up to 10 transactions, two workers, four copies and four simultaneous requests. A single run or replay occupies the runner. Receiver-side fault injection for resets, timeouts, outages, 503 responses and post-commit errors is restricted to the demos. Natural failures on custom endpoints use the same retry logic.
-
-## Operating boundaries
-
-Deploy as one trusted operator process on a private workstation. Set `PORT` if 3000 is occupied. Keep `data/` on durable local storage. Stop the process before copying the entire directory for backup. History is retained until the operator archives it. Never run multiple writers against the same workspace. Node can serve the built app without development dependencies. Keep the project root as the working directory, including `dist/`, `web/index.html`, `web/logo.svg` and `package.json`.
-
-The listener accepts loopback hosts and validates browser origins. There is no user authentication, tenant isolation, or durable distributed scheduler. Do not expose it to the public internet. The crash scenario injects an error after commit. The restart test separately verifies persistence. No real payment provider, production traffic or remote capacity test is involved.
+[MIT license](LICENSE) · Copyright © 2026 EventProof contributors
 
 ## Design references
 
