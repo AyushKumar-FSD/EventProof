@@ -47,6 +47,9 @@ export class Store {
       this.audit(run.id, 'Run interrupted', 'Unfinished events moved to the dead letter queue.')
     }
   }
+  nextId() {
+    return Number(this.db.prepare('SELECT coalesce(max(id),0)+1 AS next FROM runs').get()!.next)
+  }
   atomic(fn: () => void) {
     this.db.exec('BEGIN IMMEDIATE')
     try {

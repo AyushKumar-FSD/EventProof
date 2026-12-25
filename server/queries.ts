@@ -2,8 +2,11 @@ import { scenarios, rates } from '../shared/model.js'
 import type { Runner } from './runner.js'
 import { UserError } from './plan.js'
 
-export function query(
-  engine: Runner<{ url: string; verifyUrl?: string } | undefined>,
+export async function query(
+  engine: Runner<
+    { url: string; verifyUrl?: string } | undefined,
+    import('./store.js').Store | import('./postgres.js').PgStore
+  >,
   p: string,
   s: URLSearchParams,
   queue = false,
@@ -13,9 +16,9 @@ export function query(
   if (p === '/api/summary')
     return {
       queue: !!queue,
-      runs: store.runs(),
+      runs: await store.runs(),
       busy: engine.busy,
-      dead: store.deadCount(),
+      dead: await store.deadCount(),
       endpoint: custom?.url,
     }
   const run = Number(s.get('run') || 0),
@@ -23,10 +26,10 @@ export function query(
   if (![run, offset].every((n) => Number.isSafeInteger(n) && n >= 0))
     throw new UserError('Invalid page or run.')
   if (p === '/api/tx' && s.has('id')) {
-    const tx = store.tx(s.get('id')!)
-    if (tx) return { ...tx, original: store.original(tx.id) }
+    const tx = await store.tx(s.get('id')!)
+    if (tx) return { ...tx, original: await store.original(tx.id) }
   } else if (p === '/api/report' && run) {
-    const item = store.run(run)
+    const item = await store.run(run)
     if (item) {
       const [scenario, description, recommendation] = scenarios[item.config.scenario]
       const metrics = rates(item.stats)
@@ -36,8 +39,8 @@ export function query(
         description,
         recommendation,
         metrics,
-        transactions: store.originalTransactions(run),
-        recoveries: store.history(run),
+        transactions: await store.originalTransactions(run),
+        recoveries: await store.history(run),
       }
     }
   } else if (['/api/tx', '/api/log', '/api/dead', '/api/audit'].includes(p)) {

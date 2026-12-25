@@ -46,7 +46,19 @@ export function endpoint(
   url?: string,
   secret?: string,
   verifyUrl?: string,
-): { url: string; key: Buffer; verifyUrl?: string } | undefined {
+):
+  | {
+      url: string
+      key: Buffer
+      verifyUrl?: string
+      deliver?: (
+        url: string,
+        body: string,
+        headers: Record<string, string>,
+        signal: AbortSignal,
+      ) => Promise<Response>
+    }
+  | undefined {
   if (!url) return
   const u = new URL(url)
   if (
@@ -97,10 +109,10 @@ export async function listen(server: Server, port = 0, host = '127.0.0.1') {
   return 'http://127.0.0.1:' + addr.port
 }
 
-export async function sample(db: DatabaseSync) {
+export async function sample(db: DatabaseSync | import('./postgres.js').PgStore) {
   const key = randomBytes(32),
     token = randomBytes(32).toString('hex')
-  const { apply, outcome } = ledger(db)
+  const payments = 'apply' in db ? db : ledger(db)
   const server = createServer(async (req, res) => {
     if (req.method !== 'POST' || req.headers['x-demo-token'] !== token) return void res.writeHead(404).end()
     const start = performance.now()
@@ -120,7 +132,7 @@ export async function sample(db: DatabaseSync) {
       if (fault === 'retry' || fault === 'outage') return void res.writeHead(503).end()
       if (fault === 'rateLimit') return void res.writeHead(429, { 'retry-after': '1' }).end()
       if (fault === 'lostAck' && !safe) return void res.writeHead(204).end()
-      const result = apply(p, safe, String(fault))
+      const result = await payments.apply(p, safe, String(fault))
       res.setHeader('x-receiver-ms', (performance.now() - start).toFixed(3))
       if (!result) return void res.writeHead(500).end()
       if (fault === 'crash') return void res.writeHead(500).end()
@@ -130,5 +142,5 @@ export async function sample(db: DatabaseSync) {
     }
   })
   const url = await listen(server)
-  return { server, url, key, token, outcome }
+  return { server, url, key, token, outcome: (id: string) => payments.outcome(id) }
 }

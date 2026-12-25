@@ -123,7 +123,7 @@ export async function createDemo(): Promise<Demo> {
       if (path === 'replay' && body && typeof body === 'object' && 'txId' in body && 'eventId' in body) {
         return runner.replay(String(body.txId), String(body.eventId), false)
       }
-      const result = query(runner, url.pathname, url.searchParams)
+      const result = await query(runner, url.pathname, url.searchParams)
       if (result === undefined) throw new UserError('This record is unavailable in the current demo session.')
       return result
     },

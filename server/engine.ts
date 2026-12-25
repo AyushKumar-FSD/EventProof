@@ -5,13 +5,16 @@ import { ok, rejected, negative } from '../shared/model.js'
 import { evaluate } from './plan.js'
 import { endpoint, readBody, receipt, sample, sign, now } from './webhook.js'
 import { Store } from './store.js'
+import type { PgStore } from './postgres.js'
 
 type Demo = Awaited<ReturnType<typeof sample>>
 type Custom = ReturnType<typeof endpoint>
+const post = (url: string, body: string, headers: Record<string, string>, signal: AbortSignal) =>
+  fetch(url, { method: 'POST', body, headers, redirect: 'manual', signal })
 
-export class Engine extends Runner<Custom> {
+export class Engine<S extends Store | PgStore = Store> extends Runner<Custom, S> {
   constructor(
-    store: Store,
+    store: S,
     readonly demo: Demo,
     custom: Custom,
     changed?: () => void,
@@ -46,7 +49,7 @@ export class Engine extends Runner<Custom> {
     const start = performance.now()
     this.peak = Math.max(this.peak, ++this.active)
     try {
-      const res = await fetch(url, { method: 'POST', body, headers, redirect: 'manual', signal })
+      const res = await (custom?.deliver ?? post)(url, body, headers, signal)
       a.code = res.status
       const processing = res.headers.get('x-receiver-ms')
       if (!custom && processing) a.receiverMs = Number(processing)
@@ -57,7 +60,8 @@ export class Engine extends Runner<Custom> {
           if (Number.isFinite(delay)) a.retryAfter = Math.max(0, delay)
         }
       }
-      if (res.status === 500 && !custom && this.demo.outcome(tx.id).orders > 0) a.committedBeforeError = true
+      if (res.status === 500 && !custom && (await this.demo.outcome(tx.id)).orders > 0)
+        a.committedBeforeError = true
       if (res.body) {
         try {
           const raw = await readBody(res.body)
@@ -80,22 +84,21 @@ export class Engine extends Runner<Custom> {
 
   async assess(c: Config, tx: Transaction) {
     const lookup = c.target === 'custom' ? this.custom?.verifyUrl : undefined
-    let outcome = c.target === 'custom' ? undefined : this.demo.outcome(tx.id)
+    let outcome = c.target === 'custom' ? undefined : await this.demo.outcome(tx.id)
     tx.verification = outcome ? 'ledger' : 'receipts'
     if (lookup) {
       const body = JSON.stringify({ test: true, transactionId: tx.id })
       try {
-        const res = await fetch(lookup, {
-          method: 'POST',
+        const res = await (this.custom?.deliver ?? post)(
+          lookup,
           body,
-          headers: {
+          {
             'content-type': 'application/json',
             'x-correlation-id': tx.id,
             ...sign(this.custom!.key, 'check_' + tx.id, body),
           },
-          redirect: 'manual',
-          signal: AbortSignal.timeout(3000),
-        })
+          AbortSignal.timeout(3000),
+        )
         if (res.ok && res.body) {
           const raw = JSON.parse(await readBody(res.body))
           const result = receipt(raw)

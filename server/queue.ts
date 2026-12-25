@@ -17,7 +17,9 @@ export async function openQueue(connectionString: string) {
       id uuid PRIMARY KEY, created timestamptz NOT NULL DEFAULT now(), config jsonb NOT NULL,
       status text NOT NULL DEFAULT 'queued', claim uuid, worker text, lease timestamptz,
       tries integer NOT NULL DEFAULT 0, result jsonb, finished timestamptz);
-      CREATE INDEX IF NOT EXISTS eventproof_pending ON eventproof_jobs(created) WHERE finished IS NULL`)
+      ALTER TABLE eventproof_jobs ADD COLUMN IF NOT EXISTS owner text NOT NULL DEFAULT '';
+      CREATE INDEX IF NOT EXISTS eventproof_pending ON eventproof_jobs(created) WHERE finished IS NULL;
+      CREATE INDEX IF NOT EXISTS eventproof_owner ON eventproof_jobs(owner,created)`)
     await client.query('COMMIT')
   } catch (error) {
     await client.query('ROLLBACK')
@@ -29,27 +31,28 @@ export async function openQueue(connectionString: string) {
 }
 export class Queue {
   constructor(readonly db: Pool) {}
-  async submit(input: unknown) {
+  async submit(input: unknown, owner = '') {
     const config = validate(input, false)
     return (
-      await this.db.query('INSERT INTO eventproof_jobs(id,config) VALUES ($1,$2) RETURNING id,status', [
-        randomUUID(),
-        config,
-      ])
+      await this.db.query(
+        'INSERT INTO eventproof_jobs(id,config,owner) VALUES ($1,$2,$3) RETURNING id,status',
+        [randomUUID(), config, owner],
+      )
     ).rows[0]
   }
-  async list(id: string | null) {
+  async list(id: string | null, owner = '') {
     if (!id)
       return (
         await this.db.query(
-          'SELECT id,created,config,status,tries,worker,finished FROM eventproof_jobs ORDER BY created DESC LIMIT 100',
+          'SELECT id,created,config,status,tries,worker,finished FROM eventproof_jobs WHERE owner=$1 ORDER BY created DESC LIMIT 100',
+          [owner],
         )
       ).rows
     if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) throw new UserError('Invalid job ID.')
     const item = (
       await this.db.query(
-        'SELECT id,created,config,status,tries,worker,finished,result FROM eventproof_jobs WHERE id=$1',
-        [id],
+        'SELECT id,created,config,status,tries,worker,finished,result FROM eventproof_jobs WHERE id=$1 AND owner=$2',
+        [id, owner],
       )
     ).rows[0]
     if (!item) throw new UserError('Unknown job.')
