@@ -81,4 +81,10 @@ The median fell by **38.7%** for this wait-heavy workload. These 80 measured job
 
 A dash or JSON null means no eligible denominator. Manual replays have a separate cumulative recovery snapshot and leave the original throughput, verdict and metrics intact.
 
+## Hosted guest workload on a local test database
+
+[Raw observations](../hosted-local-results.json) cover three paired trials with eight payments, four simultaneous copies per payment and four parallel payments. All 192 HTTP deliveries succeeded. The faulty receiver produced 0/24 consistent payments. The corrected receiver produced 24/24 and identified 72/72 repeats with zero false positives. Both reached 16 in-flight requests. The median of the corrected receiver's three per-run P95s was 67.95 ms. The first trial includes startup costs. These are small local samples, unsuitable for predicting cloud throughput.
+
+Use `npm run benchmark:hosted` with a disposable `TEST_DATABASE_URL` for the local version. The [harness](../deploy/benchmark.mjs) creates a temporary schema, two worker loops and the real guest API on loopback. The local test exercises PostgreSQL 17 and HTTP directly. [The deployment check](../deploy/verify.mjs) repeats the workload over HTTPS on ARM with two separate worker containers. It also verifies guest separation and outage recovery. Those checks are outside the 192 deliveries. The optional Oracle job records new values and revision in its own Actions summary after deployment. Do not describe these local results as Oracle measurements.
+
 [Return to EventProof](../README.md)

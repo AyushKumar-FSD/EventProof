@@ -94,6 +94,14 @@ jobs:
           export NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/ca.crt"
           EXPECT_REVISION="$GITHUB_SHA" RESULT_FILE="$RUNNER_TEMP/arm.json" node deploy/verify.mjs https://localhost
           node -e "require('node:assert/strict').equal(require(process.argv[1]).workerCount,2)" "$RUNNER_TEMP/arm.json"
+      - name: Walk through the hosted UI in a disposable Chromium browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser"
+          cp deploy/browser.mjs "$RUNNER_TEMP/browser/"
+          cd "$RUNNER_TEMP/browser"
+          npm install --ignore-scripts --no-audit --no-fund playwright@1.66.1
+          ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+          node browser.mjs
       - if: failure()
         run: docker compose logs --tail 60
       - if: always()

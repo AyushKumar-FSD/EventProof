@@ -14,7 +14,13 @@ EventProof lets you reproduce this bug, inspect the committed effects and run th
 
 Open the [live demo](https://ayushkumar-fsd.github.io/EventProof/) and click **Compare backends**. Run any of the 27 scenarios, inspect transactions and recover a missing event. Each browser tab starts with its own temporary SQLite database. Reloading resets the session.
 
-The public demo simulates HTTP responses and transport faults in the browser. Its timings measure browser execution. The load experiment charts use the recorded Node.js benchmarks. Run the local version for actual HTTP delivery, private test endpoints, Prometheus or PostgreSQL workers.
+The Pages demo simulates HTTP responses and transport faults in the browser. Its timings measure browser execution. The load experiment charts use recorded Node.js benchmarks.
+
+### Live HTTP and PostgreSQL
+
+The [hosted edition](docs/hosting.md) serves the dashboard over HTTPS and gives each guest a two-hour workspace. Try **Compare backends**, download the report, then recover an outage and queue an independent worker job. The receivers handle real signed HTTP requests inside the server. PostgreSQL stores interactive history, payment effects, worker jobs and reports. No gateway account or customer data is needed.
+
+The [ARM64 Docker check](https://github.com/AyushKumar-FSD/EventProof/actions/runs/51828068454/job/160230219109) verifies this stack through Caddy. The browser demo shows **Try live HTTP** once an operator connects a verified deployment. See the [Oracle walkthrough](docs/hosting.md) for the account requirements, cost checks, rollout and shutdown.
 
 ## Run it locally
 
@@ -70,7 +76,7 @@ The default [CI suite](eventproof.config.json) tests the corrected receiver. An 
 
 ## Boundaries
 
-Keep the Node.js server in a private, single-operator environment. The server has no user authentication or tenant isolation. Keep it on loopback and keep real credentials, money and live business operations out of the sandbox. Custom destinations require explicit authorization and lower load limits. The background queue is restricted to demo receivers. The crash scenarios inject failures at specific processing stages. Historical results recorded by earlier versions retain their original interpretation.
+Keep the default single-operator Node server on loopback. For public access use the separate [hosted stack](compose.hosted.yaml) with an exact HTTPS origin, isolated guest cookies, workload limits and expiry. Public guests cannot submit arbitrary URLs. An operator-configured external sandbox requires receiver consent and explicit user authorization. The background queue is restricted to built-in receivers. Keep live transactions, personal data and real credentials out of all demos. Crash scenarios inject failures at specific processing stages.
 
 [MIT license](LICENSE) · Copyright © 2026 EventProof contributors
 

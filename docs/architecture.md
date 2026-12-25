@@ -10,6 +10,14 @@ The [browser receiver](../site/demo.ts) simulates transport and HTTP statuses. I
 
 Use `npm run build:demo` to build the site and run its scenario checks. Serve `dist/pages` over HTTPS or localhost, with the correct MIME type for WebAssembly. The [Actions workflow](../.github/workflows/checks.yml) runs the application and Compose tests before uploading this directory. Only main in the original repository deploys. See [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
+## Hosted HTTP demo
+
+The [hosted Compose stack](../compose.hosted.yaml) runs one Node API, Caddy, PostgreSQL 17 and two worker containers. The [deployment guide](hosting.md) covers the Oracle VM and certificate setup. The browser uses the same origin for HTML, REST and server-sent events. Caddy overwrites the client IP header. The app checks the host, POST origin and guest cookie. [Guest management](../server/guests.ts) stores only a digest of the random session token in PostgreSQL. Separate guest runners, loopback HTTP listeners and live streams prevent data mixing. Each browser profile shares its guest workspace across tabs.
+
+The [PostgreSQL adapter](../server/postgres.ts) scopes every interactive query by guest. It persists the plan before returning 202. Each ledger update holds a transaction-scoped advisory lock for the payment, including first delivery. The event claim and business effects commit together in the corrected receiver. Both adapters use the [same transition rules](../server/ledger.ts). A replay saves the first original, latest state, audit entry, attempt and recovery together. The next session access after a restart marks incomplete work interrupted. Expiry removes the workspace and its queued results.
+
+Single-API operation is intentional. Admission counters, the per-guest run sequence and live event subscriptions are local to that process. Scale the dedicated queue workers independently. Their isolated per-job scratch ledgers are temporary and completed reports persist in PostgreSQL. Do not horizontally replicate the API without distributed runner ownership and shared quotas.
+
 ## Local execution paths
 
 ```mermaid

@@ -2,6 +2,8 @@
 
 [Quick start](../README.md) · [Scenario IDs](payment-lifecycle.md) · [Queue deployment](architecture.md) · [Metrics](benchmarking.md)
 
+The examples below use the private server. On the [hosted demo](hosting.md), first open `GET /` over HTTPS, retain its secure guest cookie and send the exact HTTPS origin on writes. History, reports, job IDs, live updates and metrics are scoped to that guest. Guest limits apply in addition to the local schema. The CLI stays private.
+
 ## Run a reliability gate
 
 Run `npm ci` and `npm run build` first. The CLI runs its own isolated engine. It requires no dashboard process.

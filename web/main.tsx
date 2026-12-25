@@ -508,7 +508,7 @@ function App() {
               {!detail && <p>{links[section][2]}</p>}
             </div>
             <div className="actions">
-              {section === 'dashboard' && (
+              {section === 'dashboard' && !(summary?.expires && !runs.length) && (
                 <>
                   <a className="text-link" href="#guide">
                     Try guided demo <ChevronRight size={14} />
