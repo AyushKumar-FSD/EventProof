@@ -5,3 +5,7 @@ data/
 .env.*
 benchmark-results.*.tmp
 *.log
+*.pem
+*.key
+*.p12
+*.ppk

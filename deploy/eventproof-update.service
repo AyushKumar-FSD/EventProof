@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy verified EventProof main revision
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/EventProof
+ExecStart=/usr/bin/bash deploy/update.sh
+TimeoutStartSec=12min

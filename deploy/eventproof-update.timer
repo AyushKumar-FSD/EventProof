@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for verified EventProof releases
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=3min
+
+[Install]
+WantedBy=timers.target

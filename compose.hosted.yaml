@@ -1,0 +1,84 @@
+name: eventproof-live
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: {max-size: "5m", max-file: "2"}
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    <<: *runtime
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: eventproof
+      POSTGRES_DB: eventproof
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a random hex password}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventproof"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  app:
+    <<: *runtime
+    build: .
+    image: eventproof-local:hosted
+    pull_policy: never
+    environment:
+      EVENTPROOF_CONTAINER: "1"
+      PUBLIC_ORIGIN: https://${PUBLIC_HOST:?Set a DNS hostname}
+      DATABASE_URL: &database postgres://eventproof:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/eventproof
+      SANDBOX_URL: ${SANDBOX_URL:-}
+      SANDBOX_IPV4: ${SANDBOX_IPV4:-}
+      SANDBOX_SECRET: ${SANDBOX_SECRET:-}
+      SANDBOX_VERIFY_URL: ${SANDBOX_VERIFY_URL:-}
+      REVISION: ${REVISION:-development}
+    depends_on:
+      db: {condition: service_healthy}
+    read_only: true
+    cap_drop: [ALL]
+    networks: [backend, frontend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get('http://127.0.0.1:3000/healthz',{headers:{host:new URL(process.env.PUBLIC_ORIGIN).host}},r=>process.exit(r.statusCode===200?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  worker:
+    <<: *runtime
+    image: eventproof-local:hosted
+    pull_policy: never
+    command: ["node", "dist/server/worker.js"]
+    environment:
+      DATABASE_URL: *database
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      db: {condition: service_healthy}
+    deploy:
+      replicas: 2
+    networks: [backend]
+  caddy:
+    <<: *runtime
+    image: caddy:2-alpine
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST}
+      TLS_MODE: ${TLS_MODE:-}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - configuration:/config
+    depends_on:
+      app: {condition: service_healthy}
+    networks: [frontend]
+networks:
+  frontend:
+  backend: {internal: true}
+volumes:
+  postgres:
+  certificates:
+  configuration:

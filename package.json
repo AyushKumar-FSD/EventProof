@@ -19,6 +19,8 @@
     "cli": "node dist/server/cli.js",
     "worker": "node dist/server/worker.js",
     "benchmark:workers": "tsc && node dist/server/worker-benchmark.js",
+    "benchmark:hosted": "npm run build && node deploy/benchmark.mjs",
+    "verify:hosted": "node deploy/verify.mjs",
     "benchmark": "tsc && node dist/server/benchmark.js"
   },
   "dependencies": {

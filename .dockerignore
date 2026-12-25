@@ -5,3 +5,9 @@ dist
 .env*
 docs
 *.log
+*.pem
+*.key
+*.p12
+*.ppk
+deploy
+.github

@@ -25,6 +25,8 @@ jobs:
       - run: npm test
       - run: npm run cli -- run suite
       - name: Build and test the browser demo
+        env:
+          EVENTPROOF_LIVE_URL: ${{ vars.EVENTPROOF_LIVE_URL }}
         run: npm run build:demo
       - name: Validate the container configuration
         run: POSTGRES_PASSWORD=ci_dummy docker compose config --quiet
@@ -51,14 +53,54 @@ jobs:
           JS
       - if: always()
         run: POSTGRES_PASSWORD=ci_dummy docker compose down
+      - name: Record revision for the opt-in VM updater
+        run: printf '%s\n' "$GITHUB_SHA" > dist/pages/verified.txt
       - name: Package public demo assets
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'AyushKumar-FSD/EventProof'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist/pages
+  arm:
+    name: Hosted Docker and HTTPS on ARM64
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: compose.hosted.yaml
+      PUBLIC_HOST: localhost
+      TLS_MODE: tls internal
+      POSTGRES_PASSWORD: ci_disposable
+      REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check deployment scripts and build on native ARM
+        run: |
+          bash -n deploy/update.sh
+          bash -n deploy/setup.sh
+          docker compose config --quiet
+          docker compose build app
+          docker compose up -d --no-build --wait --wait-timeout 120
+      - name: Verify the guest journey through Caddy and both workers
+        run: |
+          docker compose exec -T app node -e "require('node:assert/strict').equal(process.arch,'arm64')"
+          test "$(docker compose ps --status running -q worker | wc -l)" -eq 2
+          for i in {1..20}; do
+            if docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/ca.crt"; then break; fi
+            sleep 2
+          done
+          export NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/ca.crt"
+          EXPECT_REVISION="$GITHUB_SHA" RESULT_FILE="$RUNNER_TEMP/arm.json" node deploy/verify.mjs https://localhost
+          node -e "require('node:assert/strict').equal(require(process.argv[1]).workerCount,2)" "$RUNNER_TEMP/arm.json"
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'AyushKumar-FSD/EventProof'
-    needs: verify
+    needs: [verify, arm]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -72,3 +114,27 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@v5
+  live:
+    name: Check the opt-in Oracle rollout
+    needs: deploy
+    if: vars.EVENTPROOF_LIVE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ORIGIN: ${{ vars.EVENTPROOF_LIVE_URL }}
+      EXPECT_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Wait for verified revision and measure real deliveries
+        run: |
+          for i in {1..40}; do
+            if curl -fsS --max-time 5 "$ORIGIN/healthz" | jq -e --arg sha "$GITHUB_SHA" '.revision == $sha'; then break; fi
+            sleep 15
+          done
+          RESULT_FILE="$RUNNER_TEMP/oci.json" node deploy/verify.mjs "$ORIGIN"
+          printf '### Oracle HTTP benchmark\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/oci.json" >> "$GITHUB_STEP_SUMMARY"
+          printf '```\n' >> "$GITHUB_STEP_SUMMARY"

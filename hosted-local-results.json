@@ -1,0 +1,92 @@
+{
+  "measuredAt": "2026-12-25T18:16:18.235Z",
+  "environment": "Local PostgreSQL and loopback HTTP",
+  "config": {
+    "scenario": "concurrent",
+    "count": 8,
+    "copies": 4,
+    "concurrency": 4
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "target": "faulty",
+      "attempts": 32,
+      "consistent": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 24,
+      "peak": 16,
+      "rps": 52.12,
+      "p95": 299.64,
+      "meanMs": 122.17
+    },
+    {
+      "trial": 1,
+      "target": "fixed",
+      "attempts": 32,
+      "consistent": 8,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "peak": 16,
+      "rps": 131.15,
+      "p95": 67.95,
+      "meanMs": 44.02
+    },
+    {
+      "trial": 2,
+      "target": "faulty",
+      "attempts": 32,
+      "consistent": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 24,
+      "peak": 16,
+      "rps": 183.91,
+      "p95": 57.06,
+      "meanMs": 35.41
+    },
+    {
+      "trial": 2,
+      "target": "fixed",
+      "attempts": 32,
+      "consistent": 8,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "peak": 16,
+      "rps": 166.67,
+      "p95": 74.12,
+      "meanMs": 43.6
+    },
+    {
+      "trial": 3,
+      "target": "faulty",
+      "attempts": 32,
+      "consistent": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 24,
+      "peak": 16,
+      "rps": 191.62,
+      "p95": 53.73,
+      "meanMs": 33.01
+    },
+    {
+      "trial": 3,
+      "target": "fixed",
+      "attempts": 32,
+      "consistent": 8,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "peak": 16,
+      "rps": 207.79,
+      "p95": 47.02,
+      "meanMs": 30.18
+    }
+  ],
+  "recovery": "Passed",
+  "workerCount": 2
+}

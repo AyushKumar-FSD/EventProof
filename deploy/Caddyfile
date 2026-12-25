@@ -1,0 +1,26 @@
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 15s
+			idle 1m
+		}
+	}
+}
+
+{$PUBLIC_HOST} {
+	{$TLS_MODE}
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=86400"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	request_body {
+		max_size 8KB
+	}
+	reverse_proxy app:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
