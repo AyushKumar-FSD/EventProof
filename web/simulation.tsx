@@ -1,3 +1,4 @@
+import { CompareButton } from './guide.js'
 import { useState } from 'react'
 import { ArrowRight, Download, Info, Play, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { Config, Run, Scenario, Summary } from '../shared/model.js'
@@ -257,6 +258,7 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
             <Badge value={run.verdict} />
           </h2>
           <div className="actions">
+            {c.target!=='custom' && <CompareButton config={c} busy={run.verdict==='Running'}/>}
             <a href={'/api/report?run=' + run.id} download className="btn">
               <Download size={15} />
               Export JSON

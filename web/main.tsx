@@ -1,3 +1,4 @@
+import { Guide, CompareButton } from './guide.js'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import {
@@ -28,8 +29,10 @@ import { Benchmarks, Report, Simulation } from './simulation.js'
 import { AuditLog, Logs, Timeline, Transactions } from './timeline.js'
 import { Dialog, Empty, runId, useData } from './ui.js'
 import './style.css'
+import './features.css'
 
 const links = {
+  guide:[BookOpen,'Guided demo','Follow one payment through two receivers and inspect each decision.'],
   dashboard: [LayoutDashboard, 'Dashboard', 'Monitor payment simulations and webhook reliability.'],
   simulations: [
     FlaskConical,
@@ -291,6 +294,7 @@ function App() {
     if (screen === 'transaction')
       return <Timeline id={arg} version={version} summary={data} refresh={refresh} />
     switch (section) {
+      case 'guide':return <Guide ids={hash.slice(1).split('/').slice(1).map(Number)} busy={data.busy}/>
       case 'dashboard':
         return <Dashboard runs={shown} />
       case 'simulations':
@@ -397,6 +401,7 @@ function App() {
               {!detail && <p>{links[section][2]}</p>}
             </div>
             <div className="actions">
+              {section==='dashboard'&&<><a className="text-link" href="#guide">Try guided demo <ChevronRight size={14}/></a><CompareButton busy={!!summary?.busy}/></>}
               {section === 'dashboard' && <Period value={period} change={change} />}
               {!['settings', 'endpoints'].includes(section) && (
                 <button className="btn primary" onClick={() => start(true)} disabled={!summary}>

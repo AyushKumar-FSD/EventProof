@@ -1,3 +1,4 @@
+import { Flow } from './guide.js'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -246,6 +247,7 @@ export function Timeline({
                       ? 'Evaluating…'
                       : 'None detected'),
               ],
+              ['Evidence source',tx.verification??'Historical receipt'],
               ['Recommendation', scenarios[tx.scenario][2]],
             ].map(([k, v]) => (
               <div key={k}>
@@ -256,6 +258,7 @@ export function Timeline({
           </dl>
         </div>
       </section>
+      <Flow tx={tx}/>
       <section className="card timeline">
         <div className="section-head">
           <h2>Event timeline</h2>

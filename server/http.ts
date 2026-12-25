@@ -47,6 +47,12 @@ export async function application(
         } catch {
           throw new UserError('Expected JSON up to 8 KB.')
         }
+        if(p==='/api/compare'){
+          if(!body||typeof body!=='object'||Array.isArray(body)||body.target==='custom')throw new UserError('Compare the two local receivers only.')
+          const faulty=await engine.start({...body,target:'faulty'}).done
+          const fixed=await engine.start({...body,target:'fixed'}).done
+          return json([faulty,fixed])
+        }
         if (p === '/api/runs') {
           const { run, done } = engine.start(body)
           done.catch((err) => {

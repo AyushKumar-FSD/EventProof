@@ -24,6 +24,8 @@ test('custom receipts, reversed completion, independent verification and signatu
   const custom={url,key,verifyUrl:undefined as string|undefined}
   const app=await application(':memory:',0,false,custom)
   t.after(()=>{app.close();server.close()})
+  const pair=await (await fetch(app.url+'/api/compare',{method:'POST',headers:{'content-type':'application/json'},body:'{"scenario":"duplicate"}'})).json()
+  assert.deepEqual(pair.map((r:{verdict:string})=>r.verdict),['Failed','Passed'])
   const run=(scenario:string)=>{n=0;return app.engine.start({target:'custom',scenario,copies:2,authorized:true}).done}
   assert.equal((await run('invalid')).verdict,'Unverified')
   mode='single'
