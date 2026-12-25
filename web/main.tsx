@@ -1,8 +1,8 @@
-import {Jobs} from './jobs.js'
-import {ListChecks} from 'lucide-react'
-import {Findings} from './findings.js'
-import {TriangleAlert} from 'lucide-react'
-import {Experiments} from './experiments.js'
+import { Jobs } from './jobs.js'
+import { ListChecks } from 'lucide-react'
+import { Findings } from './findings.js'
+import { TriangleAlert } from 'lucide-react'
+import { Experiments } from './experiments.js'
 import { Guide, CompareButton } from './guide.js'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
@@ -37,9 +37,9 @@ import './style.css'
 import './features.css'
 
 const links = {
-  jobs:[ListChecks,'Background jobs','Submit isolated workloads to the PostgreSQL worker queue.'],
-  findings:[TriangleAlert,'Findings','Investigate payment errors, delivery gaps and slow responses.'],
-  guide:[BookOpen,'Guided demo','Follow one payment through two receivers and inspect each decision.'],
+  jobs: [ListChecks, 'Background jobs', 'Submit isolated workloads to the PostgreSQL worker queue.'],
+  findings: [TriangleAlert, 'Findings', 'Investigate payment errors, delivery gaps and slow responses.'],
+  guide: [BookOpen, 'Guided demo', 'Follow one payment through two receivers and inspect each decision.'],
   dashboard: [LayoutDashboard, 'Dashboard', 'Monitor payment simulations and webhook reliability.'],
   simulations: [
     FlaskConical,
@@ -155,13 +155,14 @@ npm start`}</pre>
         confirms delivery only. Supply refundedAmount in paise when testing partial refunds.
       </p>
       <p>
-        Optionally set <code>SANDBOX_VERIFY_URL</code> to a separate path on the same origin.
-        It receives a signed POST with the transaction ID after delivery. Return the same transactionId
-        and the latest committed totals. A missing or mismatched lookup leaves the outcome unverified.
+        Optionally set <code>SANDBOX_VERIFY_URL</code> to a separate path on the same origin. It receives a
+        signed POST with the transaction ID after delivery. Return the same transactionId and the latest
+        committed totals. A missing or mismatched lookup leaves the outcome unverified.
       </p>
       <p>
-        Signature tests send one valid control to a separate test payment and four invalid requests.
-        Accept the control with 2xx and reject the other four with 400, 401 or 403. Rejecting everything is inconclusive.
+        Signature tests send one valid control to a separate test payment and four invalid requests. Accept
+        the control with 2xx and reject the other four with 400, 401 or 403. Rejecting everything is
+        inconclusive.
       </p>
     </section>
   )
@@ -171,7 +172,10 @@ function Docs() {
     <>
       <section className="card prose">
         <h2>Test duplicate handling</h2>
-      <p><a href="#guide">Guided demo</a> · <a href="/openapi.json">OpenAPI specification</a> · <a href="/metrics">Prometheus metrics</a></p>
+        <p>
+          <a href="#guide">Guided demo</a> · <a href="/openapi.json">OpenAPI specification</a> ·{' '}
+          <a href="/metrics">Prometheus metrics</a>
+        </p>
         <ol>
           <li>
             Start a new simulation with <b>Duplicate payment</b> and the faulty backend.
@@ -186,12 +190,18 @@ function Docs() {
         <p>
           Run <b>Endpoint outage</b> to exhaust automatic retries. Open the{' '}
           <a href="#dead">dead letter queue</a>, select the payment, then recover the event. Replays reuse the
-          original ID and body. Reports keep the original verdict and show the latest recovery separately. Export JSON to review every replay.
+          original ID and body. Reports keep the original verdict and show the latest recovery separately.
+          Export JSON to review every replay.
         </p>
       </section>
       <Setup />
       <section className="card prose">
-        <h2>Metric definitions</h2><p>Idempotency means only one business operation happens even when the same payment notification is received repeatedly. Replay sends a saved event again. The dead letter queue holds events awaiting manual recovery.</p>
+        <h2>Metric definitions</h2>
+        <p>
+          Idempotency means only one business operation happens even when the same payment notification is
+          received repeatedly. Replay sends a saved event again. The dead letter queue holds events awaiting
+          manual recovery.
+        </p>
         <p>
           Delivery success counts 2xx responses over attempted requests, including retries and invalid
           signature tests. Recovery counts unique events with a failure followed by success. Withheld events
@@ -205,8 +215,8 @@ function Docs() {
         </p>
         <p>
           Response time includes reading the response. P95 uses nearest rank. Requests per second includes
-          original run time spent waiting for backoff. Recovery attempts appear separately. The
-          original execution stays fixed. A dash indicates no eligible samples.
+          original run time spent waiting for backoff. Recovery attempts appear separately. The original
+          execution stays fixed. A dash indicates no eligible samples.
         </p>
       </section>
     </>
@@ -229,7 +239,7 @@ function App() {
   const [mobile, menu] = useState(false)
   const [version, tick] = useState(0)
   const [online, connect] = useState(false)
-  const [scope,setScope]=useState('Demo receivers')
+  const [scope, setScope] = useState('Demo receivers')
   const [period, change] = useState(localStorage.getItem('period') || 'All time')
   const [newRun, start] = useState<Config | true>()
   const [notifications, notify] = useState(false)
@@ -281,7 +291,13 @@ function App() {
           key={key}
           href={'#' + key}
           onClick={() => menu(false)}
-          title={key==='dead'?'Events waiting for recovery after delivery failed.':key==='log'?'Inspect or replay a saved event with its original ID.':label}
+          title={
+            key === 'dead'
+              ? 'Events waiting for recovery after delivery failed.'
+              : key === 'log'
+                ? 'Inspect or replay a saved event with its original ID.'
+                : label
+          }
           aria-current={section === key ? 'page' : undefined}
         >
           <Icon size={18} />
@@ -296,7 +312,11 @@ function App() {
     'Last 30 days': 30,
     'All time': Infinity,
   }
-  const shown = runs.filter((r) => (scope==='Custom endpoint' ? r.config.target==='custom':r.config.target!=='custom')&&Date.now() - r.started < days[period] * 86400000)
+  const shown = runs.filter(
+    (r) =>
+      (scope === 'Custom endpoint' ? r.config.target === 'custom' : r.config.target !== 'custom') &&
+      Date.now() - r.started < days[period] * 86400000,
+  )
   function content(data: Summary) {
     if (screen === 'run')
       return run ? (
@@ -312,11 +332,26 @@ function App() {
     if (screen === 'transaction')
       return <Timeline id={arg} version={version} summary={data} refresh={refresh} />
     switch (section) {
-      case 'jobs':return data.queue?<Jobs/>:<section className="card prose">Enable DATABASE_URL and start a worker to queue demo workloads.</section>
-      case 'findings':return <Findings version={version}/>
-      case 'guide':return <Guide initial={data.runs.find(r=>r.id===Number(arg))?.config.scenario} ids={hash.slice(1).split('/').slice(1).map(Number)} busy={data.busy}/>
+      case 'jobs':
+        return data.queue ? (
+          <Jobs />
+        ) : (
+          <section className="card prose">
+            Enable DATABASE_URL and start a worker to queue demo workloads.
+          </section>
+        )
+      case 'findings':
+        return <Findings version={version} />
+      case 'guide':
+        return (
+          <Guide
+            initial={data.runs.find((r) => r.id === Number(arg))?.config.scenario}
+            ids={hash.slice(1).split('/').slice(1).map(Number)}
+            busy={data.busy}
+          />
+        )
       case 'dashboard':
-        return <Dashboard runs={shown} version={version}/>
+        return <Dashboard runs={shown} version={version} />
       case 'simulations':
         return <Runs runs={runs} />
       case 'transactions':
@@ -325,7 +360,12 @@ function App() {
       case 'log':
         return <Logs dead={section === 'dead'} version={version} />
       case 'benchmarks':
-        return <><Experiments/><Benchmarks runs={runs}/></>
+        return (
+          <>
+            <Experiments />
+            <Benchmarks runs={runs} />
+          </>
+        )
       case 'audit':
         return <AuditLog version={version} />
       case 'docs':
@@ -365,9 +405,10 @@ function App() {
         </a>
         <nav>
           <h4>Workspace</h4>
-          {nav(['dashboard', 'simulations', 'transactions', 'log', 'dead','findings'])}
+          {nav(['dashboard', 'simulations', 'transactions', 'log', 'dead', 'findings'])}
           <h4>Developer</h4>
-          {nav(['endpoints', 'benchmarks', 'audit'])}{summary?.queue&&nav(['jobs'])}
+          {nav(['endpoints', 'benchmarks', 'audit'])}
+          {summary?.queue && nav(['jobs'])}
         </nav>
         <div className="side-foot">
           <Sandbox />
@@ -421,8 +462,24 @@ function App() {
               {!detail && <p>{links[section][2]}</p>}
             </div>
             <div className="actions">
-              {section==='dashboard'&&<><a className="text-link" href="#guide">Try guided demo <ChevronRight size={14}/></a><CompareButton busy={!!summary?.busy}/></>}
-              {section==='dashboard'&&summary?.runs.some(r=>r.config.target==='custom')&&<select aria-label="Dashboard source" value={scope} onChange={e=>setScope(e.target.value)}><option>Demo receivers</option><option>Custom endpoint</option></select>}
+              {section === 'dashboard' && (
+                <>
+                  <a className="text-link" href="#guide">
+                    Try guided demo <ChevronRight size={14} />
+                  </a>
+                  <CompareButton busy={!!summary?.busy} />
+                </>
+              )}
+              {section === 'dashboard' && summary?.runs.some((r) => r.config.target === 'custom') && (
+                <select
+                  aria-label="Dashboard source"
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value)}
+                >
+                  <option>Demo receivers</option>
+                  <option>Custom endpoint</option>
+                </select>
+              )}
               {section === 'dashboard' && <Period value={period} change={change} />}
               {!['settings', 'endpoints'].includes(section) && (
                 <button className="btn primary" onClick={() => start(true)} disabled={!summary}>

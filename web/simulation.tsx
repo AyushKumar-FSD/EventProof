@@ -1,4 +1,4 @@
-import {descriptions} from './findings.js'
+import { descriptions } from './findings.js'
 import { CompareButton } from './guide.js'
 import { useState } from 'react'
 import { ArrowRight, Download, Info, Play, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react'
@@ -16,7 +16,7 @@ export function Simulation({
   summary: Summary
   initial?: Config
 }) {
-  const [c, set] = useState<Config>({...defaults,...initial})
+  const [c, set] = useState<Config>({ ...defaults, ...initial })
   const [error, fail] = useState('')
   const [authorized, allow] = useState(false)
   const [sending, submit] = useState(false)
@@ -101,11 +101,22 @@ export function Simulation({
           {field('count', 'Transactions', 1, custom ? 10 : 250)}
           {field('concurrency', 'Parallel transactions', 1, custom ? 2 : 16)}
           {field('retries', 'Automatic retries', 0, 3)}
-          {c.retries>0&&<>
-            <label>Retry policy<select value={c.policy} onChange={e=>set({...c,policy:e.target.value as Config['policy']})}><option value="exponential">Exponential</option><option value="fixed">Fixed</option></select></label>
-            {field('backoff','Base wait (ms)',10,2000)}
-          </>}
-          {(c.scenario==='stuck'||c.scenario === 'delayed') && field('delay', 'Delay (ms)', 10, 5000)}
+          {c.retries > 0 && (
+            <>
+              <label>
+                Retry policy
+                <select
+                  value={c.policy}
+                  onChange={(e) => set({ ...c, policy: e.target.value as Config['policy'] })}
+                >
+                  <option value="exponential">Exponential</option>
+                  <option value="fixed">Fixed</option>
+                </select>
+              </label>
+              {field('backoff', 'Base wait (ms)', 10, 2000)}
+            </>
+          )}
+          {(c.scenario === 'stuck' || c.scenario === 'delayed') && field('delay', 'Delay (ms)', 10, 5000)}
           {c.scenario === 'concurrent' && field('copies', 'Concurrent copies', 2, custom ? 4 : 8)}
           {!baseline(c.scenario) && (c.count > 1 || c.injection !== 100) && (
             <label className="span">
@@ -166,7 +177,9 @@ function measures(r: Run) {
     'Duplicate precision': pct(s.tp, s.tp + s.fp),
     'Duplicate recall': pct(s.tp, s.tp + s.fn),
     'Avg. response time': ms(s.responses ? s.latency / s.responses : null),
-    'P50 response time':ms(s.p50),'P99 response time':ms(s.p99),'Receiver processing':ms(s.receiverAvg),
+    'P50 response time': ms(s.p50),
+    'P99 response time': ms(s.p99),
+    'Receiver processing': ms(s.receiverAvg),
     'P95 response time': ms(s.p95),
     'Requests per second': num(s.rps),
     'Peak in flight': num(s.peak),
@@ -264,7 +277,7 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
             <Badge value={run.verdict} />
           </h2>
           <div className="actions">
-            {c.target!=='custom' && <CompareButton config={c} busy={run.verdict==='Running'}/>}
+            {c.target !== 'custom' && <CompareButton config={c} busy={run.verdict === 'Running'} />}
             <a href={'/api/report?run=' + run.id} download className="btn">
               <Download size={15} />
               Export JSON
@@ -276,7 +289,15 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
           </div>
         </div>
         <div className="report-body">
-          {run.recovery && <div className="note"><b>Original run</b><Badge value={run.verdict}/> {s.attempts} requests · {s.issues} issues <b>After replay</b><Badge value={run.recovery.verdict}/> {run.recovery.stats.attempts} requests · {run.recovery.stats.issues} issues. Metrics below show the original run. Transactions show current results.</div>}
+          {run.recovery && (
+            <div className="note">
+              <b>Original run</b>
+              <Badge value={run.verdict} /> {s.attempts} requests · {s.issues} issues <b>After replay</b>
+              <Badge value={run.recovery.verdict} /> {run.recovery.stats.attempts} requests ·{' '}
+              {run.recovery.stats.issues} issues. Metrics below show the original run. Transactions show
+              current results.
+            </div>
+          )}
           <p>{scenarios[c.scenario][1]}</p>
           <div className="metadata">
             <span>{targets[c.target]}</span>
@@ -289,7 +310,12 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
               {c.retries} {c.retries === 1 ? 'retry' : 'retries'}
             </span>
             {!baseline(c.scenario) && <span>{c.injection}% injection</span>}
-            {c.scenario === 'delayed' && <span>{c.delay} ms delay</span>}
+            {(c.scenario === 'delayed' || c.scenario === 'stuck') && <span>{c.delay} ms delay</span>}
+            {c.retries > 0 && (
+              <span>
+                {c.policy ?? 'exponential'} · {c.backoff ?? 100} ms
+              </span>
+            )}
             {c.scenario === 'concurrent' && <span>{c.copies} copies</span>}
             <span>{stamp(run.started)}</span>
             <span>{run.ended ? duration(run.ended - run.started) : 'Running'}</span>
@@ -301,7 +327,7 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
               {bad ? <TriangleAlert /> : <ShieldCheck />}
               <div>
                 {run.verdict === 'Unverified'
-                  ? 'Delivery acknowledged. Return a receipt to validate business outcomes.'
+                  ? 'Evidence is inconclusive. Open the transaction to check the receipts, state lookup or signature control.'
                   : scenarios[c.scenario][2]}
               </div>
               {c.target === 'faulty' && (

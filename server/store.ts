@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { Attempt, Recovery, Audit, Delivery, Log, Page, Run, Transaction } from '../shared/model.js'
-import {diagnose,type Group} from '../shared/findings.js'
+import { diagnose, type Group } from '../shared/findings.js'
 import { measure } from './plan.js'
 
 export class Store {
@@ -29,7 +29,8 @@ export class Store {
           e.dead = e.done = true
           this.record(tx, e, {
             at: Date.now(),
-            kind: 'withheld',sequence:Math.max(0,...e.attempts.map(a=>a.sequence??0))+1,
+            kind: 'withheld',
+            sequence: Math.max(0, ...e.attempts.map((a) => a.sequence ?? 0)) + 1,
             ms: 0,
             code: 0,
             error: 'Worker interrupted',
@@ -56,30 +57,46 @@ export class Store {
       throw error
     }
   }
-  private loadRun(row:{json:unknown}):Run{
-    const run=JSON.parse(String(row.json)) as Run
-    const recovery=this.db.prepare("SELECT json_remove(json,'$.transaction') AS summary FROM recoveries WHERE runId=? ORDER BY id DESC LIMIT 1").get(run.id)
-    if(recovery)run.recovery=JSON.parse(String(recovery.summary))
+  private loadRun(row: { json: unknown }): Run {
+    const run = JSON.parse(String(row.json)) as Run
+    const recovery = this.db
+      .prepare(
+        "SELECT json_remove(json,'$.transaction') AS summary FROM recoveries WHERE runId=? ORDER BY id DESC LIMIT 1",
+      )
+      .get(run.id)
+    if (recovery) run.recovery = JSON.parse(String(recovery.summary))
     return run
   }
-  history(run:number):Recovery[]{
-    return this.db.prepare('SELECT json FROM recoveries WHERE runId=? ORDER BY id').all(run).map(row=>JSON.parse(String(row.json)))
+  history(run: number): Recovery[] {
+    return this.db
+      .prepare('SELECT json FROM recoveries WHERE runId=? ORDER BY id')
+      .all(run)
+      .map((row) => JSON.parse(String(row.json)))
   }
-  originalTransactions(run:number):Transaction[]{
-    return this.db.prepare('SELECT coalesce(originals.json,tx.json) AS json FROM tx LEFT JOIN originals ON tx.id=originals.txId WHERE runId=? ORDER BY tx.rowid').all(run).map(row=>JSON.parse(String(row.json)))
+  originalTransactions(run: number): Transaction[] {
+    return this.db
+      .prepare(
+        'SELECT coalesce(originals.json,tx.json) AS json FROM tx LEFT JOIN originals ON tx.id=originals.txId WHERE runId=? ORDER BY tx.rowid',
+      )
+      .all(run)
+      .map((row) => JSON.parse(String(row.json)))
   }
   runs(): Run[] {
     return this.db
       .prepare('SELECT json FROM runs ORDER BY id DESC')
       .all()
-      .map((row) => this.loadRun(row as {json:unknown}))
+      .map((row) => this.loadRun(row as { json: unknown }))
   }
   run(id: number): Run | undefined {
     const row = this.db.prepare('SELECT json FROM runs WHERE id=?').get(id)
-    if (row) return this.loadRun(row as {json:unknown})
+    if (row) return this.loadRun(row as { json: unknown })
   }
   tx(id: string): Transaction | undefined {
     const row = this.db.prepare('SELECT json FROM tx WHERE id=?').get(id)
+    if (row) return JSON.parse(String(row.json))
+  }
+  original(id: string): Transaction | undefined {
+    const row = this.db.prepare('SELECT json FROM originals WHERE txId=?').get(id)
     if (row) return JSON.parse(String(row.json))
   }
   transactions(run: number): Transaction[] {
@@ -108,38 +125,49 @@ export class Store {
   }
   record(tx: Transaction, e: Delivery, a: Attempt) {
     e.attempts.push(a)
-    this.atomic(()=>this.writeAttempt(tx,e,a))
+    this.atomic(() => this.writeAttempt(tx, e, a))
   }
-  recover(tx:Transaction,e:Delivery,a:Attempt,entry:Recovery){
-    this.atomic(()=>{
+  recover(tx: Transaction, e: Delivery, a: Attempt, entry: Recovery) {
+    this.atomic(() => {
       this.db.prepare('INSERT OR IGNORE INTO originals SELECT id,json FROM tx WHERE id=?').run(tx.id)
-      this.writeAttempt(tx,e,a)
-      this.db.prepare('INSERT INTO recoveries(runId,json) VALUES (?,?)').run(tx.runId,JSON.stringify(entry))
-      this.audit(tx.runId,'Replay finished',e.payload.id+' • '+(a.error??a.code))
+      this.writeAttempt(tx, e, a)
+      this.db.prepare('INSERT INTO recoveries(runId,json) VALUES (?,?)').run(tx.runId, JSON.stringify(entry))
+      this.audit(tx.runId, 'Replay finished', e.payload.id + ' • ' + (a.error ?? a.code))
     })
   }
-  private writeAttempt(tx:Transaction,e:Delivery,a:Attempt){
+  private writeAttempt(tx: Transaction, e: Delivery, a: Attempt) {
     const args = [e.payload.id, tx.id, tx.runId, e.payload.type, JSON.stringify(a)] as const
-      this.save(tx)
-      this.db.prepare('INSERT INTO log (eventId,txId,runId,type,attempt) VALUES (?,?,?,?,?)').run(...args)
-      if (e.dead) this.db.prepare('INSERT OR REPLACE INTO dead VALUES (?,?,?,?,?)').run(...args)
-      else if (e.done) this.db.prepare('DELETE FROM dead WHERE eventId=?').run(e.payload.id)
+    this.save(tx)
+    this.db.prepare('INSERT INTO log (eventId,txId,runId,type,attempt) VALUES (?,?,?,?,?)').run(...args)
+    if (e.dead) this.db.prepare('INSERT OR REPLACE INTO dead VALUES (?,?,?,?,?)').run(...args)
+    else if (e.done) this.db.prepare('DELETE FROM dead WHERE eventId=?').run(e.payload.id)
   }
   audit(id: number, action: string, detail: string) {
     this.db
       .prepare('INSERT INTO audit (at,action,runId,detail) VALUES (?,?,?,?)')
       .run(Date.now(), action, id, detail)
   }
-  findings(){
-    const groups=new Map<string,Group>()
-    const rows=this.db.prepare("SELECT tx.json, json_extract(runs.json,'$.started') AS started,json_extract(runs.json,'$.config.target') AS target FROM tx JOIN runs ON tx.runId=runs.id WHERE json_array_length(tx.json,'$.issues')>0 OR json_extract(tx.json,'$.inconclusive') IS NOT NULL OR EXISTS(SELECT 1 FROM log WHERE log.txId=tx.id AND json_extract(attempt,'$.ms')>500 AND json_extract(attempt,'$.code')>0) ORDER BY tx.rowid DESC")
-    for(const row of rows.iterate()){
-      const tx:Transaction=JSON.parse(String(row.json))
-      for(const finding of diagnose(tx)){
-        const key=tx.runId+'-'+tx.scenario+'-'+finding.title
-        const prev=groups.get(key)
-        if(prev)prev.count++
-        else groups.set(key,{...finding,count:1,txId:tx.id,runId:tx.runId,target:row.target as Group['target'],started:Number(row.started),scenario:tx.scenario})
+  findings() {
+    const groups = new Map<string, Group>()
+    const rows = this.db.prepare(
+      "SELECT tx.json, json_extract(runs.json,'$.started') AS started,json_extract(runs.json,'$.config.target') AS target FROM tx JOIN runs ON tx.runId=runs.id WHERE json_array_length(tx.json,'$.issues')>0 OR json_extract(tx.json,'$.inconclusive') IS NOT NULL OR EXISTS(SELECT 1 FROM log WHERE log.txId=tx.id AND json_extract(attempt,'$.ms')>500 AND json_extract(attempt,'$.code')>0) ORDER BY tx.rowid DESC",
+    )
+    for (const row of rows.iterate()) {
+      const tx: Transaction = JSON.parse(String(row.json))
+      for (const finding of diagnose(tx)) {
+        const key = tx.runId + '-' + tx.scenario + '-' + finding.title
+        const prev = groups.get(key)
+        if (prev) prev.count++
+        else
+          groups.set(key, {
+            ...finding,
+            count: 1,
+            txId: tx.id,
+            runId: tx.runId,
+            target: row.target as Group['target'],
+            started: Number(row.started),
+            scenario: tx.scenario,
+          })
       }
     }
     return [...groups.values()]

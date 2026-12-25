@@ -35,23 +35,31 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
   const { engine } = app
   for (const scenario of Object.keys(scenarios)) {
     const result = await engine.start({ scenario, target: 'fixed', delay: 15 }).done
-    const dead = ['outage', 'missing','stuck'].includes(scenario)
+    const dead = ['outage', 'missing', 'stuck'].includes(scenario)
     assert.equal(result.verdict, dead ? 'Failed' : 'Passed', scenario)
-    if(scenario==='rateLimit')assert.ok(engine.store.transactions(result.id)[0].events[0].attempts[1].waitMs!>=1000)
-    if(scenario==='partial')assert.equal(engine.store.transactions(result.id)[0].actual?.refundedAmount,100000)
+    if (scenario === 'rateLimit')
+      assert.ok(engine.store.transactions(result.id)[0].events[0].attempts[1].waitMs! >= 1000)
+    if (scenario === 'partial')
+      assert.equal(engine.store.transactions(result.id)[0].actual?.refundedAmount, 100000)
     if (dead) {
       const [tx] = engine.store.transactions(result.id)
       assert.equal(engine.store.deadCount(), 1)
       const replay = await engine.replay(tx.id, tx.events.at(-1)!.payload.id, false)
       assert.equal(replay.verdict, 'Passed')
       assert.equal(engine.store.deadCount(), 0)
-      const saved=engine.store.run(result.id)!
-      assert.equal(saved.recovery!.stats.recovered,1)
-      assert.equal(saved.recovery!.verdict,'Passed')
-      assert.equal(saved.verdict,'Failed')
-      assert.deepEqual(saved.stats,result.stats)
-      assert.deepEqual(engine.store.originalTransactions(result.id),[tx])
-      assert.equal(engine.store.history(result.id).length,1)
+      const saved = engine.store.run(result.id)!
+      assert.equal(saved.recovery!.stats.recovered, 1)
+      assert.equal(saved.recovery!.verdict, 'Passed')
+      assert.equal(saved.verdict, 'Failed')
+      assert.deepEqual(saved.stats, result.stats)
+      assert.deepEqual(engine.store.originalTransactions(result.id), [tx])
+      assert.equal(engine.store.history(result.id).length, 1)
+      const current = await (await fetch(app.url + '/api/tx?id=' + tx.id)).json()
+      assert.equal(current.original.verdict, 'Failed')
+      assert.equal(current.verdict, 'Passed')
+      const report = await (await fetch(app.url + '/api/report?run=' + result.id)).json()
+      assert.deepEqual(report.transactions, [tx])
+      assert.equal(report.recoveries[0].transaction.verdict, 'Passed')
     }
     if (['network', 'retry', 'timeout', 'crash'].includes(scenario)) {
       assert.equal(result.stats.attempts, 2)
@@ -59,7 +67,24 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
       assert.equal(result.stats.fp, 0)
       assert.equal(result.stats.tp, scenario === 'crash' ? 1 : 0)
     }
-    if (['concurrent', 'duplicate', 'reordered', 'refund', 'invalid', 'crash','distinct','earlyRefund','partial','refundRace','lostAck','claimCrash','rollback','partialFailure'].includes(scenario))
+    if (
+      [
+        'concurrent',
+        'duplicate',
+        'reordered',
+        'refund',
+        'invalid',
+        'crash',
+        'distinct',
+        'earlyRefund',
+        'partial',
+        'refundRace',
+        'lostAck',
+        'claimCrash',
+        'rollback',
+        'partialFailure',
+      ].includes(scenario)
+    )
       assert.equal((await engine.start({ scenario, target: 'faulty' }).done).verdict, 'Failed', scenario)
   }
   const r = await engine.start({
@@ -78,7 +103,11 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
   assert.equal(replay.actual?.orders, 1)
   const page = engine.store.page('tx', 0, 'state:failed', 0)
   assert.equal(page.total, 1)
-  assert.ok(engine.store.findings().some(f=>f.title==='Duplicate order created'&&f.severity==='Critical'&&f.count>0))
+  assert.ok(
+    engine.store
+      .findings()
+      .some((f) => f.title === 'Duplicate order created' && f.severity === 'Critical' && f.count > 0),
+  )
   const busy = engine.start({ scenario: 'delayed', delay: 20 })
   assert.throws(() => engine.start({ scenario: 'pending' }))
   await busy.done

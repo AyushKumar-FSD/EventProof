@@ -1,4 +1,5 @@
-import {Findings,descriptions} from './findings.js'
+import type { Group } from '../shared/findings.js'
+import { FindingList, descriptions } from './findings.js'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -10,7 +11,7 @@ import {
   CreditCard,
   Gauge,
   Info,
-  Timer,
+  ShieldCheck,
   TriangleAlert,
   Webhook,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ import type { LucideIcon } from 'lucide-react'
 import { states, targets, scenarios } from '../shared/model.js'
 import type { Run, State } from '../shared/model.js'
 import {
+  useData,
   Badge,
   Empty,
   Pages,
@@ -473,17 +475,23 @@ export function Runs({ runs, recent = false }: { runs: Run[]; recent?: boolean }
     </section>
   )
 }
-export function Dashboard({ runs,version }: { runs: Run[],version:number }) {
+export function Dashboard({ runs, version }: { runs: Run[]; version: number }) {
+  const { value, error } = useData<Group[]>('findings', version)
+  const scope = new Set(runs.map((r) => r.id))
+  const findings = value?.filter((g) => scope.has(g.runId))
+  const critical = new Map<number, number>()
+  for (const g of findings ?? [])
+    if (g.severity === 'Critical') critical.set(g.runId, (critical.get(g.runId) ?? 0) + g.count)
   const totals = runs.reduce(
     (a, { stats: s }) => ({
       tx: a.tx + s.completed,
       attempts: a.attempts + s.attempts,
       delivered: a.delivered + s.delivered,
-      latency: a.latency + s.latency,
-      responses: a.responses + s.responses,
+      verified: a.verified + s.verified,
+      consistent: a.consistent + s.consistent,
       issues: a.issues + s.issues,
     }),
-    { tx: 0, attempts: 0, delivered: 0, latency: 0, responses: 0, issues: 0 },
+    { tx: 0, attempts: 0, delivered: 0, verified: 0, consistent: 0, issues: 0 },
   )
   const trend = runs
     .slice(0, 20)
@@ -509,29 +517,35 @@ export function Dashboard({ runs,version }: { runs: Run[],version:number }) {
           points={trend.map((s) => (100 * s.delivered) / (s.attempts || 1))}
         />
         <Stat
-          title="Avg. response time"
-          Icon={Timer}
+          title="Consistency"
+          Icon={ShieldCheck}
           hue="blue"
-          metric={totals.responses ? num(totals.latency / totals.responses) : '—'}
-          unit="ms"
-          detail={num(totals.responses) + ' HTTP responses'}
-          points={trend.map((s) => s.latency / (s.responses || 1))}
+          metric={pct(totals.consistent, totals.verified)}
+          detail={num(totals.verified) + ' verified payments'}
+          points={trend.filter((s) => s.verified).map((s) => (100 * s.consistent) / s.verified)}
         />
         <Stat
-          title="Issues detected"
+          title="Critical issues"
           Icon={TriangleAlert}
           hue="red"
-          metric={num(totals.issues)}
-          detail={runs.filter((r) => r.verdict === 'Failed').length + ' failed simulations'}
-          points={trend.map((s) => s.issues)}
+          metric={findings ? num([...critical.values()].reduce((n, x) => n + x, 0)) : '—'}
+          detail={num(totals.issues) + ' original issues · all levels'}
+          points={
+            findings
+              ? runs
+                  .slice(0, 20)
+                  .reverse()
+                  .map((r) => critical.get(r.id) ?? 0)
+              : []
+          }
         />
       </div>
       <div className="charts">
         <ActivityChart runs={runs} />
         <Donut runs={runs} />
       </div>
+      <FindingList compact value={findings} error={error} />
       <Runs runs={runs} recent />
-      <Findings version={version} runs={runs}/>
     </>
   )
 }

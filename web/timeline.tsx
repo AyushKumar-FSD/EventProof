@@ -1,4 +1,4 @@
-import {Diagnosis} from './findings.js'
+import { Diagnosis } from './findings.js'
 import { Flow } from './guide.js'
 import { useState } from 'react'
 import {
@@ -170,7 +170,8 @@ function outcome(o: Outcome) {
     (o.orders === 1 ? ' order' : ' orders') +
     ' · ' +
     o.refunds +
-    (o.refunds === 1 ? ' refund' : ' refunds')
+    (o.refunds === 1 ? ' refund' : ' refunds') +
+    (o.refundedAmount !== undefined ? ' · ₹' + num(o.refundedAmount / 100) + ' refunded' : '')
   )
 }
 export function Timeline({
@@ -184,7 +185,10 @@ export function Timeline({
   summary: Summary
   refresh: () => void
 }) {
-  const { value: tx, error } = useData<Transaction>('tx?id=' + encodeURIComponent(id), version)
+  const { value: tx, error } = useData<Transaction & { original?: Transaction }>(
+    'tx?id=' + encodeURIComponent(id),
+    version,
+  )
   const [sending, set] = useState('')
   const [message, notify] = useState('')
   const [failure, fail] = useState('')
@@ -227,6 +231,17 @@ export function Timeline({
             {run && <span>{targets[run.config.target]}</span>}
           </div>
           <dl>
+            {tx.original &&
+              [tx.original, tx].map((item, i) => (
+                <div key={i}>
+                  <dt>{i ? 'After replay' : 'Original execution'}</dt>
+                  <dd>
+                    <Badge value={item.verdict} />{' '}
+                    {item.events.some((e) => e.dead) ? 'Awaiting delivery' : 'Delivery complete'} ·{' '}
+                    {item.actual ? outcome(item.actual) : 'No state receipt'}
+                  </dd>
+                </div>
+              ))}
             {[
               ['Expected', outcome(tx.expected) + (invalid ? ' · reject signature' : '')],
               [
@@ -243,12 +258,12 @@ export function Timeline({
                 'Detected issue',
                 tx.issues.join(' · ') ||
                   (tx.verdict === 'Unverified'
-                    ? tx.inconclusive??'Insufficient evidence'
+                    ? (tx.inconclusive ?? 'Insufficient evidence')
                     : tx.verdict === 'Running'
                       ? 'Evaluating…'
                       : 'None detected'),
               ],
-              ['Evidence source',tx.verification??'Historical receipt'],
+              ['Evidence source', tx.verification ?? 'Historical receipt'],
               ['Recommendation', scenarios[tx.scenario][2]],
             ].map(([k, v]) => (
               <div key={k}>
@@ -259,8 +274,8 @@ export function Timeline({
           </dl>
         </div>
       </section>
-      <Flow tx={tx}/>
-      <Diagnosis tx={tx}/>
+      <Flow tx={tx} />
+      <Diagnosis tx={tx} />
       <section className="card timeline">
         <div className="section-head">
           <h2>Event timeline</h2>
@@ -296,7 +311,7 @@ export function Timeline({
             </div>
             {e.dead && <p className="warning">In dead letter queue</p>}
             {e.probe && <p>Signature test · {e.probe}</p>}
-            {invalid && e.probe!=='control' && (
+            {invalid && e.probe !== 'control' && (
               <p className="issue">
                 <ShieldX size={15} /> Invalid signature injected
               </p>

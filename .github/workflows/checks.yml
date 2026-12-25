@@ -26,5 +26,26 @@ jobs:
       - run: npm run cli -- run suite
       - name: Validate the container configuration
         run: POSTGRES_PASSWORD=ci_dummy docker compose config --quiet
-      - name: Build the deployment image
-        run: docker build -t eventproof-ci .
+      - name: Build and test the Compose stack
+        env:
+          POSTGRES_PASSWORD: ci_dummy
+        run: |
+          docker compose up --build --detach --wait --wait-timeout 120
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {setTimeout as sleep} from 'node:timers/promises'
+          const url='http://127.0.0.1:3000/api/jobs'
+          const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({target:'fixed',scenario:'duplicate'})})
+          assert.equal(res.status,202)
+          const {id}=await res.json()
+          let job
+          for(let i=0;i<30;i++){
+            job=await (await fetch(url+'?id='+id)).json()
+            if(job.finished)break
+            await sleep(1000)
+          }
+          assert.equal(job.status,'completed')
+          assert.equal(job.result.metrics.consistency,100)
+          JS
+      - if: always()
+        run: POSTGRES_PASSWORD=ci_dummy docker compose down

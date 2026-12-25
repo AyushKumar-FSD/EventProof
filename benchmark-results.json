@@ -24,6 +24,11 @@
         "median": 265.96,
         "max": 285.71
       },
+      "average": {
+        "min": 12.2,
+        "median": 13.11,
+        "max": 14.96
+      },
       "receiver": {
         "min": 0.86,
         "median": 0.962,
@@ -74,6 +79,11 @@
         "min": 238.66,
         "median": 259.07,
         "max": 265.96
+      },
+      "average": {
+        "min": 13.01,
+        "median": 13.54,
+        "max": 14.6
       },
       "receiver": {
         "min": 0.897,
@@ -126,6 +136,11 @@
         "median": 236.97,
         "max": 285.71
       },
+      "average": {
+        "min": 12.16,
+        "median": 14.65,
+        "max": 14.78
+      },
       "receiver": {
         "min": 0.935,
         "median": 1.006,
@@ -176,6 +191,11 @@
         "min": 224.72,
         "median": 239.23,
         "max": 295.86
+      },
+      "average": {
+        "min": 11.63,
+        "median": 14.5,
+        "max": 15.4
       },
       "receiver": {
         "min": 0.88,
@@ -228,6 +248,11 @@
         "median": 262.1,
         "max": 296.13
       },
+      "average": {
+        "min": 20.46,
+        "median": 22.49,
+        "max": 23.64
+      },
       "receiver": {
         "min": 0.868,
         "median": 1.037,
@@ -279,6 +304,11 @@
         "median": 291.48,
         "max": 308.79
       },
+      "average": {
+        "min": 17.69,
+        "median": 19.83,
+        "max": 20.36
+      },
       "receiver": {
         "min": 0.769,
         "median": 0.871,
@@ -329,6 +359,11 @@
         "min": 185.5,
         "median": 217.39,
         "max": 237.07
+      },
+      "average": {
+        "min": 13.29,
+        "median": 14.54,
+        "max": 17.55
       },
       "receiver": {
         "min": 1.05,
@@ -385,6 +420,11 @@
         "median": 240.7,
         "max": 247.75
       },
+      "average": {
+        "min": 12.82,
+        "median": 13.02,
+        "max": 14.84
+      },
       "receiver": {
         "min": 0.95,
         "median": 0.983,
@@ -440,6 +480,11 @@
         "median": 282.71,
         "max": 323.48
       },
+      "average": {
+        "min": 27.98,
+        "median": 31.95,
+        "max": 46.64
+      },
       "receiver": {
         "min": 0.896,
         "median": 1.067,
@@ -491,6 +536,11 @@
         "median": 333.97,
         "max": 357.14
       },
+      "average": {
+        "min": 22.28,
+        "median": 23.68,
+        "max": 26.36
+      },
       "receiver": {
         "min": 0.62,
         "median": 0.681,
@@ -541,6 +591,11 @@
         "min": 252.53,
         "median": 271.74,
         "max": 275.94
+      },
+      "average": {
+        "min": 9.87,
+        "median": 10.26,
+        "max": 11.13
       },
       "receiver": {
         "min": 0.834,
@@ -597,6 +652,11 @@
         "median": 271.15,
         "max": 282.81
       },
+      "average": {
+        "min": 9.47,
+        "median": 9.73,
+        "max": 12
+      },
       "receiver": {
         "min": 0.689,
         "median": 0.725,
@@ -652,6 +712,11 @@
         "median": 315.26,
         "max": 344.35
       },
+      "average": {
+        "min": 33.16,
+        "median": 37.47,
+        "max": 39.51
+      },
       "receiver": {
         "min": 0.906,
         "median": 0.967,
@@ -703,6 +768,11 @@
         "median": 367.11,
         "max": 384.62
       },
+      "average": {
+        "min": 28.14,
+        "median": 29.27,
+        "max": 30.49
+      },
       "receiver": {
         "min": 0.496,
         "median": 0.544,
@@ -753,6 +823,11 @@
         "min": 206.61,
         "median": 248.76,
         "max": 265.49
+      },
+      "average": {
+        "min": 8.75,
+        "median": 9.6,
+        "max": 10.97
       },
       "receiver": {
         "min": 0.938,
@@ -809,6 +884,11 @@
         "median": 265.49,
         "max": 287.91
       },
+      "average": {
+        "min": 7.96,
+        "median": 9.17,
+        "max": 10.61
+      },
       "receiver": {
         "min": 0.686,
         "median": 0.785,
@@ -864,6 +944,11 @@
         "median": 338.98,
         "max": 360.04
       },
+      "average": {
+        "min": 40.13,
+        "median": 42.32,
+        "max": 44.73
+      },
       "receiver": {
         "min": 0.923,
         "median": 0.961,
@@ -915,6 +1000,11 @@
         "median": 411.95,
         "max": 436.68
       },
+      "average": {
+        "min": 32.11,
+        "median": 34.05,
+        "max": 34.42
+      },
       "receiver": {
         "min": 0.385,
         "median": 0.396,
@@ -965,6 +1055,11 @@
         "min": 192.49,
         "median": 225.99,
         "max": 271
+      },
+      "average": {
+        "min": 6.95,
+        "median": 8.44,
+        "max": 10.13
       },
       "receiver": {
         "min": 0.975,
@@ -1021,6 +1116,11 @@
         "median": 256.41,
         "max": 295.86
       },
+      "average": {
+        "min": 5.71,
+        "median": 6.96,
+        "max": 7.91
+      },
       "receiver": {
         "min": 0.529,
         "median": 0.623,
@@ -1076,6 +1176,11 @@
         "median": 248.14,
         "max": 285.71
       },
+      "average": {
+        "min": 1.75,
+        "median": 2.01,
+        "max": 2.08
+      },
       "receiver": {
         "min": 0.851,
         "median": 0.985,
@@ -1126,6 +1231,11 @@
         "min": 228.31,
         "median": 235.29,
         "max": 268.82
+      },
+      "average": {
+        "min": 1.76,
+        "median": 2.09,
+        "max": 2.3
       },
       "receiver": {
         "min": 0.947,
@@ -1178,6 +1288,11 @@
         "median": 252.53,
         "max": 264.55
       },
+      "average": {
+        "min": 5.51,
+        "median": 5.82,
+        "max": 6.25
+      },
       "receiver": {
         "min": 0.909,
         "median": 0.98,
@@ -1228,6 +1343,11 @@
         "min": 227.79,
         "median": 251.26,
         "max": 261.78
+      },
+      "average": {
+        "min": 5.64,
+        "median": 6.04,
+        "max": 6.59
       },
       "receiver": {
         "min": 0.976,
@@ -1280,6 +1400,11 @@
         "median": 251.89,
         "max": 277.78
       },
+      "average": {
+        "min": 12.38,
+        "median": 13.62,
+        "max": 14.74
+      },
       "receiver": {
         "min": 0.881,
         "median": 1.015,
@@ -1330,6 +1455,11 @@
         "min": 245.1,
         "median": 256.41,
         "max": 266.67
+      },
+      "average": {
+        "min": 12.77,
+        "median": 13.46,
+        "max": 13.99
       },
       "receiver": {
         "min": 0.927,
@@ -1382,6 +1512,11 @@
         "median": 247.52,
         "max": 255.75
       },
+      "average": {
+        "min": 28.3,
+        "median": 28.65,
+        "max": 29.43
+      },
       "receiver": {
         "min": 0.934,
         "median": 0.991,
@@ -1432,6 +1567,11 @@
         "min": 219.78,
         "median": 236.41,
         "max": 255.1
+      },
+      "average": {
+        "min": 28.49,
+        "median": 29.9,
+        "max": 32.93
       },
       "receiver": {
         "min": 0.934,
@@ -1484,6 +1624,11 @@
         "median": 250,
         "max": 256.41
       },
+      "average": {
+        "min": 55.83,
+        "median": 56.93,
+        "max": 67.65
+      },
       "receiver": {
         "min": 0.948,
         "median": 0.962,
@@ -1534,6 +1679,11 @@
         "min": 238.1,
         "median": 245.1,
         "max": 261.1
+      },
+      "average": {
+        "min": 56.46,
+        "median": 59.28,
+        "max": 60.74
       },
       "receiver": {
         "min": 0.98,
@@ -1586,6 +1736,11 @@
         "median": 331.13,
         "max": 346.62
       },
+      "average": {
+        "min": 40.74,
+        "median": 41.58,
+        "max": 45.55
+      },
       "receiver": {
         "min": 0.942,
         "median": 0.978,
@@ -1636,6 +1791,11 @@
         "min": 412.37,
         "median": 420.17,
         "max": 433.84
+      },
+      "average": {
+        "min": 31.5,
+        "median": 32.56,
+        "max": 33.87
       },
       "receiver": {
         "min": 0.356,
@@ -1688,6 +1848,11 @@
         "median": 329.82,
         "max": 342
       },
+      "average": {
+        "min": 42.16,
+        "median": 43.91,
+        "max": 102.1
+      },
       "receiver": {
         "min": 0.953,
         "median": 0.971,
@@ -1738,6 +1903,11 @@
         "min": 200.16,
         "median": 404.04,
         "max": 421.05
+      },
+      "average": {
+        "min": 33.49,
+        "median": 35.04,
+        "max": 69.26
       },
       "receiver": {
         "min": 0.406,
@@ -1790,6 +1960,11 @@
         "median": 154.8,
         "max": 174.83
       },
+      "average": {
+        "min": 71.72,
+        "median": 82.89,
+        "max": 92.99
+      },
       "receiver": null,
       "p50": {
         "min": 80.57,
@@ -1841,6 +2016,11 @@
         "median": 146.63,
         "max": 173.01
       },
+      "average": {
+        "min": 72.87,
+        "median": 87.35,
+        "max": 95.19
+      },
       "receiver": null,
       "p50": {
         "min": 84.23,
@@ -1891,6 +2071,11 @@
         "min": 137.17,
         "median": 148.37,
         "max": 158.48
+      },
+      "average": {
+        "min": 68.64,
+        "median": 75.57,
+        "max": 82.4
       },
       "receiver": {
         "min": 2.422,
@@ -1947,6 +2132,11 @@
         "median": 138.31,
         "max": 157.23
       },
+      "average": {
+        "min": 73.39,
+        "median": 79.73,
+        "max": 83.52
+      },
       "receiver": {
         "min": 2.563,
         "median": 3.005,
@@ -2001,6 +2191,11 @@
         "min": 135.14,
         "median": 139.08,
         "max": 153.61
+      },
+      "average": {
+        "min": 70.58,
+        "median": 72.77,
+        "max": 82.42
       },
       "receiver": {
         "min": 2.371,
@@ -2057,6 +2252,11 @@
         "median": 149.25,
         "max": 264.55
       },
+      "average": {
+        "min": 39.64,
+        "median": 75.63,
+        "max": 79.16
+      },
       "receiver": {
         "min": 1.092,
         "median": 3.136,
@@ -2112,6 +2312,11 @@
         "median": 314.47,
         "max": 349.65
       },
+      "average": {
+        "min": 29.61,
+        "median": 30.26,
+        "max": 36.76
+      },
       "receiver": {
         "min": 0.967,
         "median": 1.031,
@@ -2166,6 +2371,11 @@
         "min": 284.09,
         "median": 348.43,
         "max": 414.94
+      },
+      "average": {
+        "min": 24.6,
+        "median": 31.2,
+        "max": 34.53
       },
       "receiver": {
         "min": 0.841,

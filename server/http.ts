@@ -1,5 +1,5 @@
-import type {Queue} from './queue.js'
-import {spec} from './openapi.js'
+import type { Queue } from './queue.js'
+import { spec } from './openapi.js'
 import { createServer, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { sample, listen, readBody, endpoint } from './webhook.js'
@@ -13,7 +13,8 @@ export async function application(
   path: string,
   port: number,
   loadDemo: boolean,
-  custom?: ReturnType<typeof endpoint>,queue?:Queue,
+  custom?: ReturnType<typeof endpoint>,
+  queue?: Queue,
 ) {
   const clients = new Set<ServerResponse>()
   let timer: NodeJS.Timeout | undefined
@@ -49,12 +50,13 @@ export async function application(
         } catch {
           throw new UserError('Expected JSON up to 8 KB.')
         }
-        if(p==='/api/jobs'&&queue)return json(await queue.submit(body),202)
-        if(p==='/api/compare'){
-          if(!body||typeof body!=='object'||Array.isArray(body)||body.target==='custom')throw new UserError('Compare the two local receivers only.')
-          const faulty=await engine.start({...body,target:'faulty'}).done
-          const fixed=await engine.start({...body,target:'fixed'}).done
-          return json([faulty,fixed])
+        if (p === '/api/jobs' && queue) return json(await queue.submit(body), 202)
+        if (p === '/api/compare') {
+          if (!body || typeof body !== 'object' || Array.isArray(body) || body.target === 'custom')
+            throw new UserError('Compare the two local receivers only.')
+          const faulty = await engine.start({ ...body, target: 'faulty' }).done
+          const fixed = await engine.start({ ...body, target: 'fixed' }).done
+          return json([faulty, fixed])
         }
         if (p === '/api/runs') {
           const { run, done } = engine.start(body)
@@ -71,13 +73,27 @@ export async function application(
           return json(await engine.replay(body.txId, body.eventId, body.authorized === true))
       }
       if (req.method === 'GET') {
-        if(p==='/api/jobs'&&queue)return json(await queue.list(s.get('id')))
-        if(p==='/openapi.json')return json(spec)
-        if(p==='/api/benchmarks')return json(JSON.parse(await readFile('benchmark-results.json','utf8')))
-        if(p==='/metrics'){
-          const runs=store.runs()
-          const gauges={runs:runs.length,dead_letters:store.deadCount(),busy:Number(engine.busy),transactions:runs.reduce((n,r)=>n+r.stats.completed,0),delivery_attempts:runs.reduce((n,r)=>n+r.stats.attempts,0),issues:runs.reduce((n,r)=>n+r.stats.issues,0)}
-          res.writeHead(200,{'Content-Type':'text/plain; version=0.0.4; charset=utf-8'}).end(Object.entries(gauges).map(([name,value])=>'# TYPE eventproof_'+name+' gauge\neventproof_'+name+' '+value+'\n').join(''))
+        if (p === '/api/jobs' && queue) return json(await queue.list(s.get('id')))
+        if (p === '/openapi.json') return json(spec)
+        if (p === '/api/benchmarks') return json(JSON.parse(await readFile('benchmark-results.json', 'utf8')))
+        if (p === '/metrics') {
+          const runs = store.runs()
+          const gauges = {
+            runs: runs.length,
+            dead_letters: store.deadCount(),
+            busy: Number(engine.busy),
+            transactions: runs.reduce((n, r) => n + r.stats.completed, 0),
+            delivery_attempts: runs.reduce((n, r) => n + r.stats.attempts, 0),
+            issues: runs.reduce((n, r) => n + r.stats.issues, 0),
+          }
+          res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' }).end(
+            Object.entries(gauges)
+              .map(
+                ([name, value]) =>
+                  '# TYPE eventproof_' + name + ' gauge\neventproof_' + name + ' ' + value + '\n',
+              )
+              .join(''),
+          )
           return
         }
         if (p === '/api/live') {
@@ -87,10 +103,11 @@ export async function application(
           res.write('data: connected\n\n')
           return
         }
-        if(p==='/api/findings')return json(store.findings())
+        if (p === '/api/findings') return json(store.findings())
         if (p === '/api/summary')
           return json({
-            queue:!!queue,runs: store.runs(),
+            queue: !!queue,
+            runs: store.runs(),
             busy: engine.busy,
             dead: store.deadCount(),
             endpoint: custom?.url,
@@ -101,7 +118,7 @@ export async function application(
           throw new UserError('Invalid page or run.')
         if (p === '/api/tx' && s.has('id')) {
           const tx = store.tx(s.get('id')!)
-          if (tx) return json(tx)
+          if (tx) return json({ ...tx, original: store.original(tx.id) })
         } else if (p === '/api/report' && run) {
           const item = store.run(run)
           if (item) {
@@ -115,7 +132,7 @@ export async function application(
               recommendation,
               metrics,
               transactions: store.originalTransactions(run),
-              recoveries:store.history(run),
+              recoveries: store.history(run),
             })
           }
         } else if (['/api/tx', '/api/log', '/api/dead', '/api/audit'].includes(p)) {
@@ -149,7 +166,7 @@ export async function application(
       json({ error: 'Internal error. Check the server log.' }, 500)
     }
   })
-  const url = await listen(server, port,process.env.EVENTPROOF_CONTAINER==='1'?'0.0.0.0':'127.0.0.1')
+  const url = await listen(server, port, process.env.EVENTPROOF_CONTAINER === '1' ? '0.0.0.0' : '127.0.0.1')
   const store = new Store(path)
   const demo = await sample(store.db)
   const engine = new Engine(store, demo, custom, changed)

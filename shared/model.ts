@@ -63,16 +63,56 @@ export const scenarios = {
     'Return HTTP 503 until manual replay.',
     'Restore the receiver, then replay the dead letters.',
   ],
-  partialFailure: ['Order creation failure','Fail between recording payment and creating its order.','Roll back payment and order together or process a durable outbox.'],
-  distinct: ['Different IDs, one payment','Send two success events with separate IDs for one payment.','Enforce one order per payment as well as one claim per event.'],
-  earlyRefund: ['Refund before confirmation','Send a full refund before its payment confirmation.','Defer a refund until the original payment is confirmed.'],
-  partial: ['Partial refunds','Send two half refunds and one more refund after the balance reaches zero.','Check the remaining balance inside the transaction.'],
-  rollback: ['Database rollback','Abort a database write after updating the payment.','Include both event claims and effects in the database transaction.'],
-  stuck: ['Stuck pending payment','Leave the confirmation unavailable beyond the reconciliation deadline.','Reconcile pending items against the gateway and recover the confirmation.'],
-  refundRace: ['Concurrent refunds','Submit two distinct full refund requests simultaneously.','Serialize balance checks by payment ID before issuing a refund.'],
-  lostAck: ['Premature acknowledgement','Test acknowledgement before the order is durably recorded.','Persist the event before returning success.'],
-  rateLimit: ['Rate limiting','Respond with HTTP 429 and a one-second Retry-After delay.','Respect Retry-After and cap retries.'],
-  claimCrash: ['Crash after claim','Stop after claiming the event but before recording the order.','Roll back orphaned claims or resume incomplete work.'],
+  partialFailure: [
+    'Order creation failure',
+    'Fail between recording payment and creating its order.',
+    'Roll back payment and order together or process a durable outbox.',
+  ],
+  distinct: [
+    'Different IDs, one payment',
+    'Send two success events with separate IDs for one payment.',
+    'Enforce one order per payment as well as one claim per event.',
+  ],
+  earlyRefund: [
+    'Refund before confirmation',
+    'Send a full refund before its payment confirmation.',
+    'Defer a refund until the original payment is confirmed.',
+  ],
+  partial: [
+    'Partial refunds',
+    'Send two half refunds and one more refund after the balance reaches zero.',
+    'Check the remaining balance inside the transaction.',
+  ],
+  rollback: [
+    'Database rollback',
+    'Abort a database write after updating the payment.',
+    'Include both event claims and effects in the database transaction.',
+  ],
+  stuck: [
+    'Stuck pending payment',
+    'Leave the confirmation unavailable beyond the reconciliation deadline.',
+    'Reconcile pending items against the gateway and recover the confirmation.',
+  ],
+  refundRace: [
+    'Concurrent refunds',
+    'Submit two distinct full refund requests simultaneously.',
+    'Serialize balance checks by payment ID before issuing a refund.',
+  ],
+  lostAck: [
+    'Premature acknowledgement',
+    'Test acknowledgement before the order is durably recorded.',
+    'Persist the event before returning success.',
+  ],
+  rateLimit: [
+    'Rate limiting',
+    'Respond with HTTP 429 and a one-second Retry-After delay.',
+    'Respect Retry-After and cap retries.',
+  ],
+  claimCrash: [
+    'Crash after claim',
+    'Stop after claiming the event but before recording the order.',
+    'Roll back orphaned claims or resume incomplete work.',
+  ],
   succeeded: ['Successful payment', 'Confirm a new payment.', 'Create one order when payment is confirmed.'],
   pending: [
     'Pending payment',
@@ -102,8 +142,8 @@ export interface Config {
   count: number
   concurrency: number
   retries: number
-  backoff:number
-  policy:"fixed"|"exponential"
+  backoff: number
+  policy: 'fixed' | 'exponential'
   delay: number
   copies: number
   injection: number
@@ -114,22 +154,36 @@ export const defaults: Config = {
   target: 'faulty',
   count: 1,
   concurrency: 1,
-  retries: 2,backoff:100,policy:'exponential',
+  retries: 2,
+  backoff: 100,
+  policy: 'exponential',
   delay: 750,
   copies: 4,
   injection: 100,
   amount: 1000,
 }
 export const baseline = (s: Scenario) => states.some((state) => s === state)
-export const localOnly = (s: Scenario) => ['crash', 'retry', 'timeout', 'network', 'outage','partialFailure','rollback','lostAck','rateLimit','claimCrash'].includes(s)
-export type Outcome = { state: State | 'none'; orders: number; refunds: number; refundedAmount?:number }
+export const localOnly = (s: Scenario) =>
+  [
+    'crash',
+    'retry',
+    'timeout',
+    'network',
+    'outage',
+    'partialFailure',
+    'rollback',
+    'lostAck',
+    'rateLimit',
+    'claimCrash',
+  ].includes(s)
+export type Outcome = { state: State | 'none'; orders: number; refunds: number; refundedAmount?: number }
 export type Receipt = Outcome & { duplicate?: boolean }
 export type Probe = 'control' | 'wrong key' | 'modified body' | 'expired' | 'missing signature'
 export interface Attempt {
   sequence?: number
-  receiverMs?:number
-  waitMs?:number
-  retryAfter?:number
+  receiverMs?: number
+  waitMs?: number
+  retryAfter?: number
   probe?: Probe
   at: number
   kind: 'initial' | 'duplicate' | 'retry' | 'replay' | 'withheld'
@@ -144,7 +198,14 @@ export interface Payment {
   type: string
   test: true
   timestamp: string
-  data: { transactionId: string; amount: number; currency: 'INR'; refundAmount?:number; state: State; version: number }
+  data: {
+    transactionId: string
+    amount: number
+    currency: 'INR'
+    refundAmount?: number
+    state: State
+    version: number
+  }
 }
 export interface Delivery {
   probe?: Probe
@@ -173,9 +234,9 @@ export interface Metrics {
   delivered: number
   latency: number
   p95: number | null
-  p50?:number|null
-  p99?:number|null
-  receiverAvg?:number|null
+  p50?: number | null
+  p99?: number | null
+  receiverAvg?: number | null
   responses: number
   issues: number
   consistent: number
@@ -190,15 +251,15 @@ export interface Metrics {
   states: Record<string, number>
 }
 export interface Recovery {
-  at:number
-  txId:string
-  eventId:string
-  verdict:Verdict
-  stats:Metrics
-  transaction:Transaction
+  at: number
+  txId: string
+  eventId: string
+  verdict: Verdict
+  stats: Metrics
+  transaction: Transaction
 }
 export interface Run {
-  recovery?: Omit<Recovery,'transaction'>
+  recovery?: Omit<Recovery, 'transaction'>
   verificationUrl?: string
   id: number
   started: number
@@ -209,7 +270,7 @@ export interface Run {
   endpoint?: string
 }
 export interface Summary {
-  queue?:boolean
+  queue?: boolean
   runs: Run[]
   dead: number
   endpoint?: string
@@ -235,7 +296,7 @@ export interface Log {
   dead: boolean
 }
 export const ok = (a: Attempt) => a.code >= 200 && a.code < 300
-export const negative = (probe?:Probe) => !!probe && probe !== 'control'
+export const negative = (probe?: Probe) => !!probe && probe !== 'control'
 export const rejected = (a: Attempt) => [400, 401, 403].includes(a.code)
 export const ratio = (n: number, d: number) => (d ? Number(((100 * n) / d).toFixed(2)) : null)
 export function rates(s: Metrics) {
