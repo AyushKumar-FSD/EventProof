@@ -22,6 +22,7 @@ export function Simulation({
   const [authorized, allow] = useState(false)
   const [sending, submit] = useState(false)
   const custom = c.target === 'custom'
+  const guest = !!summary.expires
   function field(name: keyof Config, label: string, min = 1, max = 250) {
     return (
       <label>
@@ -77,6 +78,9 @@ export function Simulation({
                   ...c,
                   target: e.target.value as Config['target'],
                   copies: e.target.value === 'custom' ? Math.min(c.copies, 4) : c.copies,
+                  ...(guest && e.target.value === 'custom'
+                    ? { count: 1, concurrency: 1, retries: Math.min(c.retries, 2) }
+                    : {}),
                 })
               }
             >
@@ -99,9 +103,16 @@ export function Simulation({
             </small>
           </label>
           {field('amount', 'Amount per payment (₹)', 1, 1000000)}
-          {field('count', 'Transactions', 1, custom ? 10 : 250)}
-          {field('concurrency', 'Parallel transactions', 1, custom ? 2 : 16)}
-          {field('retries', 'Automatic retries', 0, 3)}
+          {guest && (
+            <small className="span">
+              {custom
+                ? 'Verified sandbox · one payment per run.'
+                : 'Guest limits · 20 payments, 4 parallel transactions and 4 copies.'}
+            </small>
+          )}
+          {field('count', 'Transactions', 1, guest ? (custom ? 1 : 20) : custom ? 10 : 250)}
+          {field('concurrency', 'Parallel transactions', 1, guest ? (custom ? 1 : 4) : custom ? 2 : 16)}
+          {field('retries', 'Automatic retries', 0, guest && custom ? 2 : 3)}
           {c.retries > 0 && (
             <>
               <label>
@@ -114,11 +125,12 @@ export function Simulation({
                   <option value="fixed">Fixed</option>
                 </select>
               </label>
-              {field('backoff', 'Base wait (ms)', 10, 2000)}
+              {field('backoff', 'Base wait (ms)', 10, guest ? 500 : 2000)}
             </>
           )}
-          {(c.scenario === 'stuck' || c.scenario === 'delayed') && field('delay', 'Delay (ms)', 10, 5000)}
-          {c.scenario === 'concurrent' && field('copies', 'Concurrent copies', 2, custom ? 4 : 8)}
+          {(c.scenario === 'stuck' || c.scenario === 'delayed') &&
+            field('delay', 'Delay (ms)', 10, guest ? 1500 : 5000)}
+          {c.scenario === 'concurrent' && field('copies', 'Concurrent copies', 2, custom || guest ? 4 : 8)}
           {!baseline(c.scenario) && (c.count > 1 || c.injection !== 100) && (
             <label className="span">
               Failure injection{' '}

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { defaults, scenarios, targets, type Config } from '../shared/model.js'
 import { api, useData, stamp, Empty } from './ui.js'
 type Job = { id: string; created: string; status: string; worker: string; tries: number; config: Config }
-export function Jobs() {
+export function Jobs({ hosted = false }: { hosted?: boolean }) {
   const [v, tick] = useState(0)
   const [config, set] = useState({ ...defaults, target: 'fixed' } as Config)
   const [message, notify] = useState('')
@@ -14,7 +14,7 @@ export function Jobs() {
   return (
     <section className="card records">
       <div className="section-head">
-        <h2>Local demo workloads</h2>
+        <h2>Demo workloads</h2>
         <small>PostgreSQL queue · 100 most recent jobs</small>
       </div>
       <form
@@ -54,7 +54,7 @@ export function Jobs() {
           <input
             type="number"
             min={1}
-            max={250}
+            max={hosted ? 20 : 250}
             required
             value={config.count || ''}
             onChange={(e) => set({ ...config, count: +e.target.value })}

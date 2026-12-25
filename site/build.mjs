@@ -20,9 +20,12 @@ for (const [from, to] of [
 ])
   copyFileSync(from, outdir + '/' + to)
 writeFileSync(outdir + '/openapi.json', JSON.stringify(spec, null, 2))
+const live = process.env.EVENTPROOF_LIVE_URL
+if (live && !/^https:\/\/[a-z0-9.-]+\/?$/.test(live)) throw Error('Expected an HTTPS demo origin')
 writeFileSync(
   outdir + '/index.html',
   readFileSync('web/index.html', 'utf8')
+    .replace('<head>', live ? '<head><meta name="eventproof-live" content="' + live + '">' : '<head>')
     .replace(
       '<title>',
       `<meta name="description" content="Test duplicate payments, delayed webhooks and recovery in a private interactive sandbox. No installation required.">

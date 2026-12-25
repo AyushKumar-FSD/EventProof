@@ -291,7 +291,7 @@ export function Guide({ ids, busy, initial }: { ids: number[]; busy: boolean; in
           ))}
         </div>
         <p>
-          {scenarios[scenario][1]} Run both local receivers, play the delivery steps, then compare business
+          {scenarios[scenario][1]} Run both built-in receivers, play the delivery steps, then compare business
           outcomes.
         </p>
         <div className="actions">

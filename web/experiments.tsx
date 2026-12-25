@@ -141,7 +141,7 @@ export function Experiments() {
         </div>
       </details>
       <p className="note">
-        {demo ? 'Recorded Node.js HTTP benchmarks' : 'Local benchmark suite'} ·{' '}
+        Recorded Node.js HTTP benchmarks ·{' '}
         {axis === 'retries'
           ? 'One HTTP 503 per payment.'
           : axis === 'concurrency'

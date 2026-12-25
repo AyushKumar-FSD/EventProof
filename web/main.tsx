@@ -1,6 +1,6 @@
 import { demo, repository } from './platform.js'
 import { Jobs } from './jobs.js'
-import { ListChecks } from 'lucide-react'
+import { ListChecks, Radio } from 'lucide-react'
 import { Findings } from './findings.js'
 import { TriangleAlert } from 'lucide-react'
 import { Experiments } from './experiments.js'
@@ -68,6 +68,7 @@ const links = {
 } as const
 type Route = keyof typeof links
 type Theme = 'light' | 'dark'
+const liveURL = document.querySelector<HTMLMetaElement>('meta[name="eventproof-live"]')?.content
 function Sandbox() {
   return (
     <a href="#endpoints" className="sandbox">
@@ -134,11 +135,30 @@ function Endpoints({ summary, choose }: { summary: Summary; choose: (t: Config['
           </article>
         ))}
       </section>
-      <Setup />
+      <Setup hosted={!!summary.expires} />
     </>
   )
 }
-function Setup() {
+function Setup({ hosted = false }: { hosted?: boolean }) {
+  if (hosted)
+    return (
+      <section className="card prose">
+        <h2>Live sandbox</h2>
+        <p>
+          Both built-in receivers process signed HTTP requests on this server. Only simulated INR payments are
+          used. Your session lasts two hours. Export reports before it expires.
+        </p>
+        <p>
+          Run up to 20 payments with four parallel transactions, four copies, a 1,500 ms delay and a 500 ms
+          base wait. Each session allows 60 runs, jobs and replays combined.
+        </p>
+        <p>
+          External testing requires a dedicated receiver configured by the operator and verified by its owner.
+          Only use it with permission. Never enter customer data or real credentials.
+        </p>
+        <a href={repository + '/blob/main/docs/hosting.md'}>Deployment and endpoint verification</a>
+      </section>
+    )
   if (demo)
     return (
       <section className="card prose">
@@ -188,7 +208,7 @@ npm start`}</pre>
     </section>
   )
 }
-function Docs() {
+function Docs({ hosted }: { hosted: boolean }) {
   return (
     <>
       <section className="card prose">
@@ -215,7 +235,7 @@ function Docs() {
           Export JSON to review every replay.
         </p>
       </section>
-      <Setup />
+      <Setup hosted={hosted} />
       <section className="card prose">
         <h2>Metric definitions</h2>
         <p>
@@ -359,7 +379,7 @@ function App() {
     switch (section) {
       case 'jobs':
         return data.queue ? (
-          <Jobs />
+          <Jobs hosted={!!data.expires} />
         ) : (
           <section className="card prose">
             Enable DATABASE_URL and start a worker to queue demo workloads.
@@ -376,6 +396,7 @@ function App() {
           />
         )
       case 'dashboard':
+        if (data.expires && !data.runs.length) return <Guide busy={data.busy} ids={[]} initial={undefined} />
         return <Dashboard runs={shown} version={version} />
       case 'simulations':
         return <Runs runs={runs} />
@@ -394,7 +415,7 @@ function App() {
       case 'audit':
         return <AuditLog version={version} />
       case 'docs':
-        return <Docs />
+        return <Docs hosted={!!data.expires} />
       case 'endpoints':
         return <Endpoints summary={data} choose={(target) => start({ ...defaults, target })} />
       case 'settings':
@@ -413,7 +434,7 @@ function App() {
             <Period value={period} change={change} />
             <h2>Sandbox workspace</h2>
             <p>
-              This local workspace only sends simulated payments. To change the approved receiver, visit{' '}
+              This workspace only sends simulated payments. To see available receivers, visit{' '}
               <a href="#endpoints">Endpoints</a>.
             </p>
           </section>
@@ -520,8 +541,20 @@ function App() {
               <span>
                 <b>Interactive sandbox</b> · Simulated HTTP in this tab. Reload to reset.
               </span>
-              <a className="text-link" href={repository} target="_blank" rel="noreferrer">
-                GitHub ↗
+              <a className="text-link" href={liveURL ?? repository} target="_blank" rel="noreferrer">
+                {liveURL ? 'Try live HTTP ↗' : 'GitHub ↗'}
+              </a>
+            </div>
+          )}
+          {summary?.expires && (
+            <div className="demo-info">
+              <Radio size={17} />
+              <span>
+                <b>Live HTTP · PostgreSQL</b> · Test payments only. Guest data expires at{' '}
+                {new Date(summary.expires).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+              </span>
+              <a className="text-link" href="#guide">
+                Try live demo →
               </a>
             </div>
           )}
