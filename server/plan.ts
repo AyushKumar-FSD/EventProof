@@ -28,6 +28,8 @@ export function validate(input: unknown, custom: boolean): Config {
   limit('count', 1, external ? 10 : 250)
   limit('concurrency', 1, external ? 2 : 16)
   limit('retries', 0, 3)
+  limit('backoff',10,2000)
+  if(c.policy!=='fixed'&&c.policy!=='exponential')throw new UserError('Unknown retry policy.')
   limit('amount', 1, 1000000)
   limit('delay', 10, 5000)
   limit('copies', 2, external ? 4 : 8)
@@ -60,15 +62,27 @@ export function plan(c: Config, runId: number, index: number): Transaction {
     case 'reordered':
       events = [event('succeeded', 2), event('pending')]
       break
+    case 'stuck':
     case 'missing':
     case 'delayed':
       events = [event('pending'), event('succeeded', 2)]
       break
+    case 'distinct':events.push(event('succeeded',2));break
+    case 'earlyRefund':state='refunded';events=[event('refunded',2),event('succeeded')];break
+    case 'partial':
+      state='refunded'
+      for(let version=2;version<=4;version++){
+        const part=event('refunded',version)
+        part.payload.data.refundAmount=c.amount*50
+        events.push(part)
+      }
+      break
+    case 'refundRace':
     case 'refunded':
     case 'refund':
       state = 'refunded'
       events.push(event('refunded', 2))
-      if (scenario === 'refund') events.push(event('refunded', 3))
+      if (scenario === 'refund'||scenario==='refundRace') events.push(event('refunded', 3))
       break
     case 'failed':
     case 'cancelled':
@@ -90,7 +104,8 @@ export function plan(c: Config, runId: number, index: number): Transaction {
   const expected = {
     state,
     orders: Number(state === 'succeeded' || state === 'refunded'),
-    refunds: Number(state === 'refunded'),
+    refunds: scenario==='partial'?2:Number(state === 'refunded'),
+    ...(state==='refunded'?{refundedAmount:c.amount*100}:{}),
   }
   return { id, runId, scenario, expected, events, issues: [], verdict: 'Running' }
 }
@@ -107,7 +122,11 @@ export function evaluate(tx: Transaction, verified?:Outcome, lookupRequired=fals
   const incomplete=effects.length!==receipts.length
   tx.actual=verified
   if(!verified && !lookupRequired && last && !conflict && !incomplete)
-    tx.actual={state:last.state, orders:last.orders, refunds:last.refunds}
+    tx.actual={state:last.state, orders:last.orders, refunds:last.refunds,refundedAmount:last.refundedAmount}
+  if(tx.scenario==='partial'&&tx.actual&&tx.actual.refundedAmount===undefined){
+    delete tx.actual
+    tx.inconclusive='Provide refundedAmount in paise to verify partial refunds.'
+  }
   if(lookupRequired&&!verified) tx.inconclusive='The independent state lookup failed.'
   else if(!verified&&conflict) tx.inconclusive='Concurrent receipts disagree on the final state.'
   else if(!verified&&incomplete) tx.inconclusive='A successful delivery omitted its state receipt.'
@@ -128,6 +147,7 @@ export function evaluate(tx: Transaction, verified?:Outcome, lookupRequired=fals
   const b=tx.expected
   if(Math.max(tx.actual?.orders??0,...receipts.map(r=>r.orders))>b.orders) issues.push(b.orders?'Duplicate order created':'Unexpected order created')
   if(Math.max(tx.actual?.refunds??0,...receipts.map(r=>r.refunds))>b.refunds) issues.push('Excess refund processed')
+  if(b.refundedAmount!==undefined && tx.actual?.refundedAmount!==undefined && tx.actual.refundedAmount!==b.refundedAmount)issues.push('Incorrect refunded amount')
   if (tx.actual) {
     const a = tx.actual,
       b = tx.expected
@@ -167,7 +187,7 @@ export function measure(transactions: Transaction[], peak: number, seconds: numb
     states: {},
   }
   const samples: number[] = []
-  let initial = 0
+  let initial = 0, receiverTime=0, measured=0
   for (const tx of transactions) {
     if (tx.verdict !== 'Running') s.completed++
     s.issues += tx.issues.length
@@ -175,7 +195,7 @@ export function measure(transactions: Transaction[], peak: number, seconds: numb
       const { state, orders, refunds } = tx.actual
       if (states.some((v) => v === state)) s.states[state] = (s.states[state] ?? 0) + 1
       s.verified++
-      if (state === tx.expected.state && orders === tx.expected.orders && refunds === tx.expected.refunds)
+      if (state === tx.expected.state && orders === tx.expected.orders && refunds === tx.expected.refunds && (tx.actual.refundedAmount===undefined||tx.expected.refundedAmount===undefined||tx.expected.refundedAmount===tx.actual.refundedAmount))
         s.consistent++
     }
     for (const e of tx.events) {
@@ -195,6 +215,7 @@ export function measure(transactions: Transaction[], peak: number, seconds: numb
         if (a.kind !== 'withheld') {
           s.attempts++
           if (a.kind !== 'replay') initial++
+          if(a.receiverMs!==undefined){receiverTime+=a.receiverMs;measured++}
           if (a.code) {
             samples.push(a.ms)
             s.latency += a.ms
@@ -218,6 +239,9 @@ export function measure(transactions: Transaction[], peak: number, seconds: numb
   }
   samples.sort((a, b) => a - b)
   s.responses = samples.length
+  s.receiverAvg=measured?+(receiverTime/measured).toFixed(3):null
+  s.p50=samples[Math.ceil(samples.length*.5)-1]??null
+  s.p99=samples[Math.ceil(samples.length*.99)-1]??null
   s.p95 = samples[Math.ceil(samples.length * 0.95) - 1] ?? null
   s.rps = seconds > 0 ? +(initial / seconds).toFixed(2) : 0
   return s

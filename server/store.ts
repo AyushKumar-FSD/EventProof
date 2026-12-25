@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { Attempt, Recovery, Audit, Delivery, Log, Page, Run, Transaction } from '../shared/model.js'
+import {diagnose,type Group} from '../shared/findings.js'
 import { measure } from './plan.js'
 
 export class Store {
@@ -13,6 +14,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS tx (id TEXT PRIMARY KEY, runId INTEGER REFERENCES runs(id), json TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS by_run ON tx(runId);
       CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY, txId TEXT REFERENCES tx(id), runId INTEGER, eventId TEXT, type TEXT, attempt TEXT);
+      CREATE INDEX IF NOT EXISTS log_tx ON log(txId);
       CREATE INDEX IF NOT EXISTS log_run ON log(runId);
       CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at INTEGER, action TEXT, runId INTEGER, detail TEXT);
       CREATE TABLE IF NOT EXISTS originals (txId TEXT PRIMARY KEY REFERENCES tx(id), json TEXT NOT NULL);
@@ -127,6 +129,20 @@ export class Store {
     this.db
       .prepare('INSERT INTO audit (at,action,runId,detail) VALUES (?,?,?,?)')
       .run(Date.now(), action, id, detail)
+  }
+  findings(){
+    const groups=new Map<string,Group>()
+    const rows=this.db.prepare("SELECT tx.json, json_extract(runs.json,'$.started') AS started,json_extract(runs.json,'$.config.target') AS target FROM tx JOIN runs ON tx.runId=runs.id WHERE json_array_length(tx.json,'$.issues')>0 OR json_extract(tx.json,'$.inconclusive') IS NOT NULL OR EXISTS(SELECT 1 FROM log WHERE log.txId=tx.id AND json_extract(attempt,'$.ms')>500 AND json_extract(attempt,'$.code')>0) ORDER BY tx.rowid DESC")
+    for(const row of rows.iterate()){
+      const tx:Transaction=JSON.parse(String(row.json))
+      for(const finding of diagnose(tx)){
+        const key=tx.runId+'-'+tx.scenario+'-'+finding.title
+        const prev=groups.get(key)
+        if(prev)prev.count++
+        else groups.set(key,{...finding,count:1,txId:tx.id,runId:tx.runId,target:row.target as Group['target'],started:Number(row.started),scenario:tx.scenario})
+      }
+    }
+    return [...groups.values()]
   }
   deadCount() {
     return Number(this.db.prepare('SELECT count(*) AS n FROM dead').get()!.n)

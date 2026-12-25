@@ -35,8 +35,10 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
   const { engine } = app
   for (const scenario of Object.keys(scenarios)) {
     const result = await engine.start({ scenario, target: 'fixed', delay: 15 }).done
-    const dead = ['outage', 'missing'].includes(scenario)
+    const dead = ['outage', 'missing','stuck'].includes(scenario)
     assert.equal(result.verdict, dead ? 'Failed' : 'Passed', scenario)
+    if(scenario==='rateLimit')assert.ok(engine.store.transactions(result.id)[0].events[0].attempts[1].waitMs!>=1000)
+    if(scenario==='partial')assert.equal(engine.store.transactions(result.id)[0].actual?.refundedAmount,100000)
     if (dead) {
       const [tx] = engine.store.transactions(result.id)
       assert.equal(engine.store.deadCount(), 1)
@@ -57,7 +59,7 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
       assert.equal(result.stats.fp, 0)
       assert.equal(result.stats.tp, scenario === 'crash' ? 1 : 0)
     }
-    if (['concurrent', 'duplicate', 'reordered', 'refund', 'invalid', 'crash'].includes(scenario))
+    if (['concurrent', 'duplicate', 'reordered', 'refund', 'invalid', 'crash','distinct','earlyRefund','partial','refundRace','lostAck','claimCrash','rollback','partialFailure'].includes(scenario))
       assert.equal((await engine.start({ scenario, target: 'faulty' }).done).verdict, 'Failed', scenario)
   }
   const r = await engine.start({
@@ -76,6 +78,7 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
   assert.equal(replay.actual?.orders, 1)
   const page = engine.store.page('tx', 0, 'state:failed', 0)
   assert.equal(page.total, 1)
+  assert.ok(engine.store.findings().some(f=>f.title==='Duplicate order created'&&f.severity==='Critical'&&f.count>0))
   const busy = engine.start({ scenario: 'delayed', delay: 20 })
   assert.throws(() => engine.start({ scenario: 'pending' }))
   await busy.done

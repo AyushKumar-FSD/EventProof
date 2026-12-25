@@ -75,6 +75,7 @@ export async function application(
           res.write('data: connected\n\n')
           return
         }
+        if(p==='/api/findings')return json(store.findings())
         if (p === '/api/summary')
           return json({
             runs: store.runs(),

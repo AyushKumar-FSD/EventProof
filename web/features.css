@@ -1,3 +1,10 @@
+.filters{padding:0 22px 18px}.filters select{max-width:100%}
+.finding{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:15px 22px;border-top:1px solid var(--border)}
+.finding p{font-size:12px;margin-top:4px}
+.finding a{margin-left:auto}
+.diagnosis{border-left:3px solid var(--bad);padding-left:16px;margin-top:18px}
+.diagnosis p{margin-top:4px}
+@media(max-height:735px){.side-foot .sandbox{display:none}}
 .pair,.pair-stats,.steps{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .pair-stats{grid-template-columns:repeat(3,1fr);padding:12px 22px;background:var(--sub)}
 .pair-stats b{display:block;font-size:20px}

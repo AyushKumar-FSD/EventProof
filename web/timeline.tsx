@@ -1,3 +1,4 @@
+import {Diagnosis} from './findings.js'
 import { Flow } from './guide.js'
 import { useState } from 'react'
 import {
@@ -259,6 +260,7 @@ export function Timeline({
         </div>
       </section>
       <Flow tx={tx}/>
+      <Diagnosis tx={tx}/>
       <section className="card timeline">
         <div className="section-head">
           <h2>Event timeline</h2>

@@ -1,3 +1,5 @@
+import {Findings} from './findings.js'
+import {TriangleAlert} from 'lucide-react'
 import { Guide, CompareButton } from './guide.js'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
@@ -32,6 +34,7 @@ import './style.css'
 import './features.css'
 
 const links = {
+  findings:[TriangleAlert,'Findings','Investigate payment errors, delivery gaps and slow responses.'],
   guide:[BookOpen,'Guided demo','Follow one payment through two receivers and inspect each decision.'],
   dashboard: [LayoutDashboard, 'Dashboard', 'Monitor payment simulations and webhook reliability.'],
   simulations: [
@@ -213,6 +216,7 @@ function App() {
   const [mobile, menu] = useState(false)
   const [version, tick] = useState(0)
   const [online, connect] = useState(false)
+  const [scope,setScope]=useState('Demo receivers')
   const [period, change] = useState(localStorage.getItem('period') || 'All time')
   const [newRun, start] = useState<Config | true>()
   const [notifications, notify] = useState(false)
@@ -264,6 +268,7 @@ function App() {
           key={key}
           href={'#' + key}
           onClick={() => menu(false)}
+          title={key==='dead'?'Events waiting for recovery after delivery failed.':key==='log'?'Inspect or replay a saved event with its original ID.':label}
           aria-current={section === key ? 'page' : undefined}
         >
           <Icon size={18} />
@@ -278,7 +283,7 @@ function App() {
     'Last 30 days': 30,
     'All time': Infinity,
   }
-  const shown = runs.filter((r) => Date.now() - r.started < days[period] * 86400000)
+  const shown = runs.filter((r) => (scope==='Custom endpoint' ? r.config.target==='custom':r.config.target!=='custom')&&Date.now() - r.started < days[period] * 86400000)
   function content(data: Summary) {
     if (screen === 'run')
       return run ? (
@@ -294,9 +299,10 @@ function App() {
     if (screen === 'transaction')
       return <Timeline id={arg} version={version} summary={data} refresh={refresh} />
     switch (section) {
+      case 'findings':return <Findings version={version}/>
       case 'guide':return <Guide ids={hash.slice(1).split('/').slice(1).map(Number)} busy={data.busy}/>
       case 'dashboard':
-        return <Dashboard runs={shown} />
+        return <Dashboard runs={shown} version={version}/>
       case 'simulations':
         return <Runs runs={runs} />
       case 'transactions':
@@ -345,7 +351,7 @@ function App() {
         </a>
         <nav>
           <h4>Workspace</h4>
-          {nav(['dashboard', 'simulations', 'transactions', 'log', 'dead'])}
+          {nav(['dashboard', 'simulations', 'transactions', 'log', 'dead','findings'])}
           <h4>Developer</h4>
           {nav(['endpoints', 'benchmarks', 'audit'])}
         </nav>
@@ -402,6 +408,7 @@ function App() {
             </div>
             <div className="actions">
               {section==='dashboard'&&<><a className="text-link" href="#guide">Try guided demo <ChevronRight size={14}/></a><CompareButton busy={!!summary?.busy}/></>}
+              {section==='dashboard'&&summary?.runs.some(r=>r.config.target==='custom')&&<select aria-label="Dashboard source" value={scope} onChange={e=>setScope(e.target.value)}><option>Demo receivers</option><option>Custom endpoint</option></select>}
               {section === 'dashboard' && <Period value={period} change={change} />}
               {!['settings', 'endpoints'].includes(section) && (
                 <button className="btn primary" onClick={() => start(true)} disabled={!summary}>

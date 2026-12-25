@@ -1,3 +1,4 @@
+import {Findings,descriptions} from './findings.js'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -151,7 +152,7 @@ function Stat({
 }) {
   return (
     <section className={'card stat ' + hue}>
-      <div className="stat-head">
+      <div className="stat-head" title={descriptions[title]} tabIndex={0}>
         <span className="tile">
           <Icon size={18} />
         </span>
@@ -472,7 +473,7 @@ export function Runs({ runs, recent = false }: { runs: Run[]; recent?: boolean }
     </section>
   )
 }
-export function Dashboard({ runs }: { runs: Run[] }) {
+export function Dashboard({ runs,version }: { runs: Run[],version:number }) {
   const totals = runs.reduce(
     (a, { stats: s }) => ({
       tx: a.tx + s.completed,
@@ -530,6 +531,7 @@ export function Dashboard({ runs }: { runs: Run[] }) {
         <Donut runs={runs} />
       </div>
       <Runs runs={runs} recent />
+      <Findings version={version} runs={runs}/>
     </>
   )
 }

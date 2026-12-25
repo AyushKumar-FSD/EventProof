@@ -124,6 +124,7 @@ export function Badge({ value }: { value: string }) {
   )
 }
 const icons = {
+  partialFailure:ServerCrash,distinct:Copy,earlyRefund:ArrowDownUp,partial:Undo2,rollback:History,stuck:Hourglass,refundRace:Zap,lostAck:CloudOff,rateLimit:Clock3,claimCrash:ServerCrash,
   duplicate: Copy,
   delayed: Clock3,
   reordered: ArrowDownUp,
@@ -143,6 +144,7 @@ const icons = {
   refunded: CreditCard,
 }
 const hues = {
+  partialFailure:'red',distinct:'violet',earlyRefund:'blue',partial:'violet',rollback:'red',stuck:'amber',refundRace:'orange',lostAck:'red',rateLimit:'amber',claimCrash:'red',
   duplicate: 'violet',
   delayed: 'amber',
   reordered: 'blue',

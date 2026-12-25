@@ -44,6 +44,15 @@ export class Engine {
     try {
       const res = await fetch(url, { method: 'POST', body, headers, redirect: 'manual', signal })
       a.code = res.status
+      const processing=res.headers.get('x-receiver-ms')
+      if(!custom&&processing)a.receiverMs=Number(processing)
+      if(res.status===429){
+        const retry=res.headers.get('retry-after')
+        if(retry){
+          const delay=/^\d+$/.test(retry)?Number(retry)*1000:Date.parse(retry)-Date.now()
+          if(Number.isFinite(delay))a.retryAfter=Math.max(0,delay)
+        }
+      }
       if (fault === 'crash' && res.status === 500 && !custom && this.demo.outcome(tx.id).orders > 0)
         a.committedBeforeError = true
       if (res.body) {
@@ -69,8 +78,8 @@ export class Engine {
   async deliver(c: Config, tx: Transaction, e: Delivery) {
     const scenario = tx.scenario
     if (e.payload.data.version === 2) {
-      if (scenario === 'delayed') await sleep(c.delay)
-      if (scenario === 'missing') {
+      if (scenario === 'delayed'||scenario==='stuck') await sleep(c.delay)
+      if (scenario === 'missing'||scenario==='stuck') {
         e.dead = e.done = true
         this.store.record(tx, e, {
           kind: 'withheld',sequence:++this.sequence,
@@ -86,10 +95,13 @@ export class Engine {
     let finished = 0,
       accepted = false
     const one = async (i: number) => {
+      let wait=0
       for (let n = 0; n <= c.retries; n++) {
-        if (n) await sleep(100 * 2 ** (n - 1))
+        if (n) await sleep(wait)
         const a = await this.send(c, tx, e, n ? 'retry' : i ? 'duplicate' : 'initial')
-        const retry = n < c.retries && (!a.code || a.code >= 500 || [408, 429].includes(a.code))
+        if(wait)a.waitMs=wait
+        wait=Math.max(c.backoff*(c.policy==='fixed'?1:2**n),a.retryAfter??0)
+        const retry = wait<=10000 && n < c.retries && (!a.code || a.code >= 500 || [408, 429].includes(a.code))
         if (ok(a) || (negative(e.probe) && rejected(a))) accepted = true
         if (!retry && ++finished === copies) {
           e.done = true
@@ -155,7 +167,10 @@ export class Engine {
     const worker = async () => {
       while (cursor < txs.length) {
         const tx = txs[cursor++]
-        for (const e of tx.events) await this.deliver(c, tx, e)
+        if(tx.scenario==='refundRace'){
+          await this.deliver(c,tx,tx.events[0])
+          await Promise.all(tx.events.slice(1).map(e=>this.deliver(c,tx,e)))
+        }else for (const e of tx.events) await this.deliver(c, tx, e)
         await this.assess(c, tx)
         this.store.save(tx)
         if (performance.now() - updated > 200) {
@@ -165,7 +180,7 @@ export class Engine {
       }
     }
     const width =
-      c.scenario === 'concurrent'
+      c.scenario==='refundRace'?Math.min(8,c.concurrency):c.scenario === 'concurrent'
         ? Math.min(c.concurrency, Math.floor((c.target === 'custom' ? 4 : 16) / c.copies))
         : c.concurrency
     const results = await Promise.allSettled(Array.from({ length: width }, worker))

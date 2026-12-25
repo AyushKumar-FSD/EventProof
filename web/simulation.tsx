@@ -1,3 +1,4 @@
+import {descriptions} from './findings.js'
 import { CompareButton } from './guide.js'
 import { useState } from 'react'
 import { ArrowRight, Download, Info, Play, RotateCcw, ShieldCheck, TriangleAlert } from 'lucide-react'
@@ -15,7 +16,7 @@ export function Simulation({
   summary: Summary
   initial?: Config
 }) {
-  const [c, set] = useState<Config>(initial ?? defaults)
+  const [c, set] = useState<Config>({...defaults,...initial})
   const [error, fail] = useState('')
   const [authorized, allow] = useState(false)
   const [sending, submit] = useState(false)
@@ -100,7 +101,11 @@ export function Simulation({
           {field('count', 'Transactions', 1, custom ? 10 : 250)}
           {field('concurrency', 'Parallel transactions', 1, custom ? 2 : 16)}
           {field('retries', 'Automatic retries', 0, 3)}
-          {c.scenario === 'delayed' && field('delay', 'Delay (ms)', 10, 5000)}
+          {c.retries>0&&<>
+            <label>Retry policy<select value={c.policy} onChange={e=>set({...c,policy:e.target.value as Config['policy']})}><option value="exponential">Exponential</option><option value="fixed">Fixed</option></select></label>
+            {field('backoff','Base wait (ms)',10,2000)}
+          </>}
+          {(c.scenario==='stuck'||c.scenario === 'delayed') && field('delay', 'Delay (ms)', 10, 5000)}
           {c.scenario === 'concurrent' && field('copies', 'Concurrent copies', 2, custom ? 4 : 8)}
           {!baseline(c.scenario) && (c.count > 1 || c.injection !== 100) && (
             <label className="span">
@@ -161,6 +166,7 @@ function measures(r: Run) {
     'Duplicate precision': pct(s.tp, s.tp + s.fp),
     'Duplicate recall': pct(s.tp, s.tp + s.fn),
     'Avg. response time': ms(s.responses ? s.latency / s.responses : null),
+    'P50 response time':ms(s.p50),'P99 response time':ms(s.p99),'Receiver processing':ms(s.receiverAvg),
     'P95 response time': ms(s.p95),
     'Requests per second': num(s.rps),
     'Peak in flight': num(s.peak),
@@ -229,7 +235,7 @@ export function Benchmarks({ runs }: { runs: Run[] }) {
           <tbody>
             {Object.entries(measures(first)).map(([key, val]) => (
               <tr key={key}>
-                <td>{key}</td>
+                <td title={descriptions[key]}>{key}</td>
                 <td>{val}</td>
                 {comparison && <td>{comparison[key as keyof typeof comparison]}</td>}
               </tr>
@@ -308,7 +314,7 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
         </div>
         <div className="metrics">
           {Object.entries(measures(run)).map(([title, value]) => (
-            <div key={title}>
+            <div key={title} title={descriptions[title]} tabIndex={0}>
               <span>{title}</span>
               <b>{value}</b>
             </div>
