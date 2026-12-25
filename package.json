@@ -1,0 +1,27 @@
+{
+  "name": "eventproof",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "build": "tsc && esbuild web/main.tsx --bundle --minify --outdir=dist/public --loader:.woff2=file",
+    "start": "node dist/server/main.js",
+    "dev": "npm run build && npm start",
+    "test": "tsc && node --test dist/test/*.test.js",
+    "benchmark": "tsc && node dist/server/benchmark.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.5",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.27.0",
+    "typescript": "^5.9.3"
+  }
+}

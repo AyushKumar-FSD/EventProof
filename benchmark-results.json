@@ -1,0 +1,727 @@
+{
+  "node": "v22.20.0",
+  "os": "win32 10.0.26300",
+  "cores": 16,
+  "results": [
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 0,
+        "amount": 1000
+      },
+      "started": 1798169590271,
+      "ended": 1798169590736,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": null,
+        "avgMs": 16.2
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 100,
+        "delivered": 100,
+        "latency": 1620.4399999999998,
+        "responses": 100,
+        "p95": 19.75,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 215.05,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 0,
+        "amount": 1000
+      },
+      "started": 1798169590739,
+      "ended": 1798169591356,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": null,
+        "avgMs": 21.71
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 100,
+        "delivered": 100,
+        "latency": 2170.8,
+        "responses": 100,
+        "p95": 46.39,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 162.07,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 25,
+        "amount": 1000
+      },
+      "started": 1798169591358,
+      "ended": 1798169592060,
+      "metrics": {
+        "consistency": 75,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": 0,
+        "avgMs": 37.56
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 175,
+        "delivered": 175,
+        "latency": 6573.7900000000045,
+        "responses": 175,
+        "p95": 70.43,
+        "issues": 25,
+        "consistent": 75,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 75,
+        "peak": 16,
+        "rps": 249.29,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 25,
+        "amount": 1000
+      },
+      "started": 1798169592063,
+      "ended": 1798169592600,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": 100,
+        "recall": 100,
+        "avgMs": 27.5
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 175,
+        "delivered": 175,
+        "latency": 4811.7999999999965,
+        "responses": 175,
+        "p95": 55.02,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 75,
+        "fp": 0,
+        "fn": 0,
+        "peak": 16,
+        "rps": 325.88,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 50,
+        "amount": 1000
+      },
+      "started": 1798169592601,
+      "ended": 1798169593645,
+      "metrics": {
+        "consistency": 50,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": 0,
+        "avgMs": 52.68
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 250,
+        "delivered": 250,
+        "latency": 13169.280000000006,
+        "responses": 250,
+        "p95": 119.12,
+        "issues": 50,
+        "consistent": 50,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 150,
+        "peak": 16,
+        "rps": 239.46,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 50,
+        "amount": 1000
+      },
+      "started": 1798169593648,
+      "ended": 1798169594534,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": 100,
+        "recall": 100,
+        "avgMs": 40.5
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 250,
+        "delivered": 250,
+        "latency": 10126.100000000004,
+        "responses": 250,
+        "p95": 64.5,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 150,
+        "fp": 0,
+        "fn": 0,
+        "peak": 16,
+        "rps": 282.17,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 100,
+        "amount": 1000
+      },
+      "started": 1798169594536,
+      "ended": 1798169595893,
+      "metrics": {
+        "consistency": 0,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": 0,
+        "avgMs": 49.28
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 400,
+        "delivered": 400,
+        "latency": 19710.21,
+        "responses": 400,
+        "p95": 65.3,
+        "issues": 100,
+        "consistent": 0,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 300,
+        "peak": 16,
+        "rps": 294.77,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "concurrent",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 100,
+        "amount": 1000
+      },
+      "started": 1798169595895,
+      "ended": 1798169596907,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": 100,
+        "recall": 100,
+        "avgMs": 35.82
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 400,
+        "delivered": 400,
+        "latency": 14326.790000000006,
+        "responses": 400,
+        "p95": 55.03,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 300,
+        "fp": 0,
+        "fn": 0,
+        "peak": 16,
+        "rps": 395.26,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 0,
+        "amount": 1000
+      },
+      "started": 1798169596910,
+      "ended": 1798169597295,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": null,
+        "avgMs": 13.28
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 100,
+        "delivered": 100,
+        "latency": 1328.4200000000005,
+        "responses": 100,
+        "p95": 18.52,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 259.74,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 0,
+        "amount": 1000
+      },
+      "started": 1798169597298,
+      "ended": 1798169597703,
+      "metrics": {
+        "consistency": 100,
+        "success": 100,
+        "recovery": null,
+        "precision": null,
+        "recall": null,
+        "avgMs": 14.05
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 100,
+        "delivered": 100,
+        "latency": 1405.3700000000003,
+        "responses": 100,
+        "p95": 17.97,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 0,
+        "recovered": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 246.91,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 25,
+        "amount": 1000
+      },
+      "started": 1798169597705,
+      "ended": 1798169598767,
+      "metrics": {
+        "consistency": 75,
+        "success": 80,
+        "recovery": 100,
+        "precision": null,
+        "recall": 0,
+        "avgMs": 11.31
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 125,
+        "delivered": 100,
+        "latency": 1413.4600000000003,
+        "responses": 125,
+        "p95": 19.2,
+        "issues": 25,
+        "consistent": 75,
+        "verified": 100,
+        "failedEvents": 25,
+        "recovered": 25,
+        "tp": 0,
+        "fp": 0,
+        "fn": 25,
+        "peak": 4,
+        "rps": 117.7,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 25,
+        "amount": 1000
+      },
+      "started": 1798169598770,
+      "ended": 1798169599931,
+      "metrics": {
+        "consistency": 100,
+        "success": 80,
+        "recovery": 100,
+        "precision": 100,
+        "recall": 100,
+        "avgMs": 13.17
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 125,
+        "delivered": 100,
+        "latency": 1645.82,
+        "responses": 125,
+        "p95": 17.49,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 25,
+        "recovered": 25,
+        "tp": 25,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 107.67,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 50,
+        "amount": 1000
+      },
+      "started": 1798169599933,
+      "ended": 1798169601715,
+      "metrics": {
+        "consistency": 50,
+        "success": 66.67,
+        "recovery": 100,
+        "precision": null,
+        "recall": 0,
+        "avgMs": 9.95
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 150,
+        "delivered": 100,
+        "latency": 1492.409999999999,
+        "responses": 150,
+        "p95": 17.34,
+        "issues": 50,
+        "consistent": 50,
+        "verified": 100,
+        "failedEvents": 50,
+        "recovered": 50,
+        "tp": 0,
+        "fp": 0,
+        "fn": 50,
+        "peak": 4,
+        "rps": 84.18,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 50,
+        "amount": 1000
+      },
+      "started": 1798169601719,
+      "ended": 1798169603549,
+      "metrics": {
+        "consistency": 100,
+        "success": 66.67,
+        "recovery": 100,
+        "precision": 100,
+        "recall": 100,
+        "avgMs": 11.29
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 150,
+        "delivered": 100,
+        "latency": 1693.6399999999999,
+        "responses": 150,
+        "p95": 20.86,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 50,
+        "recovered": 50,
+        "tp": 50,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 81.97,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "faulty",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 100,
+        "amount": 1000
+      },
+      "started": 1798169603551,
+      "ended": 1798169606909,
+      "metrics": {
+        "consistency": 0,
+        "success": 50,
+        "recovery": 100,
+        "precision": null,
+        "recall": 0,
+        "avgMs": 12.65
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 200,
+        "delivered": 100,
+        "latency": 2530.3100000000004,
+        "responses": 200,
+        "p95": 22.81,
+        "issues": 100,
+        "consistent": 0,
+        "verified": 100,
+        "failedEvents": 100,
+        "recovered": 100,
+        "tp": 0,
+        "fp": 0,
+        "fn": 100,
+        "peak": 4,
+        "rps": 59.56,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    },
+    {
+      "config": {
+        "scenario": "crash",
+        "target": "fixed",
+        "count": 100,
+        "concurrency": 4,
+        "retries": 2,
+        "delay": 750,
+        "copies": 4,
+        "injection": 100,
+        "amount": 1000
+      },
+      "started": 1798169606911,
+      "ended": 1798169610235,
+      "metrics": {
+        "consistency": 100,
+        "success": 50,
+        "recovery": 100,
+        "precision": 100,
+        "recall": 100,
+        "avgMs": 11.42
+      },
+      "stats": {
+        "completed": 100,
+        "events": 100,
+        "attempts": 200,
+        "delivered": 100,
+        "latency": 2283.86,
+        "responses": 200,
+        "p95": 21.78,
+        "issues": 0,
+        "consistent": 100,
+        "verified": 100,
+        "failedEvents": 100,
+        "recovered": 100,
+        "tp": 100,
+        "fp": 0,
+        "fn": 0,
+        "peak": 4,
+        "rps": 60.17,
+        "states": {
+          "succeeded": 100
+        }
+      }
+    }
+  ]
+}
