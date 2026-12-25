@@ -41,7 +41,7 @@ export async function readBody(stream: AsyncIterable<Uint8Array>, max = 8192) {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-export function endpoint(url?: string, secret?: string) {
+export function endpoint(url?: string, secret?: string, verifyUrl?:string): {url:string,key:Buffer,verifyUrl?:string}|undefined {
   if (!url) return
   const u = new URL(url)
   if (
@@ -58,7 +58,12 @@ export function endpoint(url?: string, secret?: string) {
   const key = Buffer.from(secret.slice(6), 'base64')
   if (key.length < 24 || key.length > 64 || 'whsec_' + key.toString('base64') !== secret)
     throw new Error('Expected whsec_ followed by 24–64 bytes encoded in base64.')
-  return { url: u.href, key }
+  if(verifyUrl){
+    const lookup=endpoint(verifyUrl,secret)!
+    if(new URL(lookup.url).origin!==u.origin||lookup.url===u.href)throw new Error('Use a separate state URL on the sandbox origin.')
+    verifyUrl=lookup.url
+  }
+  return { url: u.href, key, verifyUrl }
 }
 
 export function receipt(value: unknown): Receipt | undefined {

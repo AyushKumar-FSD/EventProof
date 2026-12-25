@@ -95,7 +95,8 @@ export async function application(
               description,
               recommendation,
               metrics,
-              transactions: store.transactions(run),
+              transactions: store.originalTransactions(run),
+              recoveries:store.history(run),
             })
           }
         } else if (['/api/tx', '/api/log', '/api/dead', '/api/audit'].includes(p)) {

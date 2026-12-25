@@ -268,6 +268,7 @@ export function Report({ run, version, start }: { run: Run; version: number; sta
           </div>
         </div>
         <div className="report-body">
+          {run.recovery && <div className="note"><b>Original run</b><Badge value={run.verdict}/> {s.attempts} requests · {s.issues} issues <b>After replay</b><Badge value={run.recovery.verdict}/> {run.recovery.stats.attempts} requests · {run.recovery.stats.issues} issues. Metrics below show the original run. Transactions show current results.</div>}
           <p>{scenarios[c.scenario][1]}</p>
           <div className="metadata">
             <span>{targets[c.target]}</span>

@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Attempt, Config, Delivery, Run, Transaction } from '../shared/model.js'
-import { ok, rejected } from '../shared/model.js'
+import { ok, rejected, negative } from '../shared/model.js'
 import { evaluate, measure, plan, UserError, validate } from './plan.js'
-import { endpoint, readBody, receipt, sample, sign } from './webhook.js'
+import { endpoint, readBody, receipt, sample, sign, now } from './webhook.js'
 import { Store } from './store.js'
 
 type Demo = Awaited<ReturnType<typeof sample>>
@@ -13,6 +13,7 @@ export class Engine {
   busy = false
   active = 0
   peak = 0
+  sequence=0
   constructor(
     readonly store: Store,
     readonly demo: Demo,
@@ -23,18 +24,21 @@ export class Engine {
     const custom = c.target === 'custom' ? this.custom : undefined
     const url = custom?.url ?? this.demo.url + '/' + c.target
     const body = JSON.stringify(e.payload)
-    const key = tx.scenario === 'invalid' ? randomBytes(32) : (custom?.key ?? this.demo.key)
+    const probe=e.probe??(tx.scenario==='invalid'?'wrong key':undefined)
+    const key = probe==='wrong key' ? randomBytes(32) : (custom?.key ?? this.demo.key)
     const fault = kind === 'initial' || (kind === 'retry' && tx.scenario === 'outage') ? tx.scenario : ''
     const headers: Record<string, string> = {
       'content-type': 'application/json',
-      ...sign(key, e.payload.id, body),
+      'x-correlation-id':tx.id, 'x-eventproof-run':String(tx.runId),
+      ...sign(key, e.payload.id, probe==='modified body'?body+' ':body,now()-(probe==='expired'?600:0)),
     }
+    if(probe==='missing signature')delete headers['webhook-signature']
     if (!custom) {
       headers['x-demo-token'] = this.demo.token
       headers['x-fault'] = fault
     }
     const signal = AbortSignal.timeout(fault === 'timeout' ? 300 : 3000)
-    const a: Attempt = { kind, at: Date.now(), ms: 0, code: 0 }
+    const a: Attempt = { kind, sequence:++this.sequence,probe, at: Date.now(), ms: 0, code: 0 }
     const start = performance.now()
     this.peak = Math.max(this.peak, ++this.active)
     try {
@@ -51,7 +55,7 @@ export class Engine {
           a.error = 'No usable receipt'
         }
       }
-      if (!ok(a)) a.error = tx.scenario === 'invalid' && rejected(a) ? 'Signature rejected' : 'HTTP ' + a.code
+      if (!ok(a)) a.error = negative(probe) && rejected(a) ? 'Signature rejected' : 'HTTP ' + a.code
     } catch {
       a.code = 0
       a.error = signal.aborted ? 'Request timed out' : 'Network error'
@@ -69,7 +73,7 @@ export class Engine {
       if (scenario === 'missing') {
         e.dead = e.done = true
         this.store.record(tx, e, {
-          kind: 'withheld',
+          kind: 'withheld',sequence:++this.sequence,
           at: Date.now(),
           code: 0,
           ms: 0,
@@ -86,7 +90,7 @@ export class Engine {
         if (n) await sleep(100 * 2 ** (n - 1))
         const a = await this.send(c, tx, e, n ? 'retry' : i ? 'duplicate' : 'initial')
         const retry = n < c.retries && (!a.code || a.code >= 500 || [408, 429].includes(a.code))
-        if (ok(a) || (scenario === 'invalid' && rejected(a))) accepted = true
+        if (ok(a) || (negative(e.probe) && rejected(a))) accepted = true
         if (!retry && ++finished === copies) {
           e.done = true
           e.dead = !accepted
@@ -100,9 +104,23 @@ export class Engine {
     else for (let i = 0; i < copies; i++) await one(i)
   }
 
-  assess(c: Config, tx: Transaction) {
-    evaluate(tx, c.target === 'custom' ? undefined : this.demo.outcome(tx.id))
-    this.store.save(tx)
+  async assess(c: Config, tx: Transaction) {
+    const lookup=c.target==='custom'?this.custom?.verifyUrl:undefined
+    let outcome=c.target==='custom'?undefined:this.demo.outcome(tx.id)
+    tx.verification=outcome?'ledger':'receipts'
+    if(lookup) {
+      const body=JSON.stringify({test:true,transactionId:tx.id})
+      try {
+        const res=await fetch(lookup,{method:'POST',body,headers:{'content-type':'application/json','x-correlation-id':tx.id,...sign(this.custom!.key,'check_'+tx.id,body)},redirect:'manual',signal:AbortSignal.timeout(3000)})
+        if(res.ok && res.body){
+          const raw=JSON.parse(await readBody(res.body))
+          const result=receipt(raw)
+          if(result && raw.transactionId===tx.id)outcome=result
+        }else await res.body?.cancel()
+      }catch { /* An unavailable lookup cannot certify the transaction. */ }
+      tx.verification=outcome?'lookup':'unavailable'
+    }
+    evaluate(tx,outcome,!!lookup)
   }
 
   start(input: unknown) {
@@ -116,6 +134,7 @@ export class Engine {
       started: Date.now(),
       stats: measure(txs, 0, 0),
       verdict: 'Running',
+      verificationUrl:config.target==='custom'?this.custom?.verifyUrl:undefined,
       endpoint: config.target === 'custom' ? this.custom!.url : undefined,
     }
     this.store.insert(run, txs)
@@ -137,7 +156,8 @@ export class Engine {
       while (cursor < txs.length) {
         const tx = txs[cursor++]
         for (const e of tx.events) await this.deliver(c, tx, e)
-        this.assess(c, tx)
+        await this.assess(c, tx)
+        this.store.save(tx)
         if (performance.now() - updated > 200) {
           updated = performance.now()
           this.summarize(run, txs, false)
@@ -179,20 +199,24 @@ export class Engine {
     const e = tx?.events.find((item) => item.payload.id === eventId)
     if (!tx || !e) throw new UserError('Unknown event.')
     const run = this.store.run(tx.runId)!
-    if (run.config.target === 'custom' && (!authorized || !this.custom || this.custom.url !== run.endpoint))
+    if (run.config.target === 'custom' && (!authorized || !this.custom || this.custom.url !== run.endpoint || this.custom.verifyUrl!==run.verificationUrl))
       throw new UserError('The original authorized destination is required.')
     this.busy = true
     this.peak = 0
     try {
       this.store.audit(run.id, 'Replay started', eventId)
+      this.sequence=Math.max(this.sequence,...tx.events.flatMap(e=>e.attempts.map(a=>a.sequence??0)))
       const a = await this.send(run.config, tx, e, 'replay')
       e.done = true
-      if (ok(a) || (tx.scenario === 'invalid' && rejected(a))) e.dead = false
+      if (ok(a) || (negative(a.probe) && rejected(a))) e.dead = false
       else if (!e.attempts.some(ok)) e.dead = true
-      this.store.record(tx, e, a)
-      this.assess(run.config, tx)
-      this.summarize(run, this.store.transactions(run.id), true)
-      this.store.audit(run.id, 'Replay finished', eventId + ' • ' + (a.error ?? a.code))
+      e.attempts.push(a)
+      await this.assess(run.config, tx)
+      const current=this.store.transactions(run.id).map(t=>t.id===tx.id?tx:t)
+      const stats=measure(current,run.stats.peak,0)
+      stats.rps=run.stats.rps
+      const verdict=stats.issues?'Failed':current.some(t=>t.verdict==='Unverified')?'Unverified':'Passed'
+      this.store.recover(tx,e,a,{txId:id,eventId,at:Date.now(),verdict,stats,transaction:tx})
       return tx
     } finally {
       this.busy = false

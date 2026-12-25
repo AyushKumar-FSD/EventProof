@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import type { Attempt, Audit, Delivery, Log, Page, Run, Transaction } from '../shared/model.js'
+import type { Attempt, Recovery, Audit, Delivery, Log, Page, Run, Transaction } from '../shared/model.js'
 import { measure } from './plan.js'
 
 export class Store {
@@ -15,6 +15,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY, txId TEXT REFERENCES tx(id), runId INTEGER, eventId TEXT, type TEXT, attempt TEXT);
       CREATE INDEX IF NOT EXISTS log_run ON log(runId);
       CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at INTEGER, action TEXT, runId INTEGER, detail TEXT);
+      CREATE TABLE IF NOT EXISTS originals (txId TEXT PRIMARY KEY REFERENCES tx(id), json TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS recoveries (id INTEGER PRIMARY KEY, runId INTEGER REFERENCES runs(id), json TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS recovery_run ON recoveries(runId);
       CREATE TABLE IF NOT EXISTS dead (eventId TEXT PRIMARY KEY, txId TEXT REFERENCES tx(id), runId INTEGER, type TEXT, attempt TEXT);
     `)
     for (const run of this.runs().filter((r) => r.verdict === 'Running')) {
@@ -24,7 +27,7 @@ export class Store {
           e.dead = e.done = true
           this.record(tx, e, {
             at: Date.now(),
-            kind: 'withheld',
+            kind: 'withheld',sequence:Math.max(0,...e.attempts.map(a=>a.sequence??0))+1,
             ms: 0,
             code: 0,
             error: 'Worker interrupted',
@@ -51,15 +54,27 @@ export class Store {
       throw error
     }
   }
+  private loadRun(row:{json:unknown}):Run{
+    const run=JSON.parse(String(row.json)) as Run
+    const recovery=this.db.prepare("SELECT json_remove(json,'$.transaction') AS summary FROM recoveries WHERE runId=? ORDER BY id DESC LIMIT 1").get(run.id)
+    if(recovery)run.recovery=JSON.parse(String(recovery.summary))
+    return run
+  }
+  history(run:number):Recovery[]{
+    return this.db.prepare('SELECT json FROM recoveries WHERE runId=? ORDER BY id').all(run).map(row=>JSON.parse(String(row.json)))
+  }
+  originalTransactions(run:number):Transaction[]{
+    return this.db.prepare('SELECT coalesce(originals.json,tx.json) AS json FROM tx LEFT JOIN originals ON tx.id=originals.txId WHERE runId=? ORDER BY tx.rowid').all(run).map(row=>JSON.parse(String(row.json)))
+  }
   runs(): Run[] {
     return this.db
       .prepare('SELECT json FROM runs ORDER BY id DESC')
       .all()
-      .map((row) => JSON.parse(String(row.json)))
+      .map((row) => this.loadRun(row as {json:unknown}))
   }
   run(id: number): Run | undefined {
     const row = this.db.prepare('SELECT json FROM runs WHERE id=?').get(id)
-    if (row) return JSON.parse(String(row.json))
+    if (row) return this.loadRun(row as {json:unknown})
   }
   tx(id: string): Transaction | undefined {
     const row = this.db.prepare('SELECT json FROM tx WHERE id=?').get(id)
@@ -91,13 +106,22 @@ export class Store {
   }
   record(tx: Transaction, e: Delivery, a: Attempt) {
     e.attempts.push(a)
+    this.atomic(()=>this.writeAttempt(tx,e,a))
+  }
+  recover(tx:Transaction,e:Delivery,a:Attempt,entry:Recovery){
+    this.atomic(()=>{
+      this.db.prepare('INSERT OR IGNORE INTO originals SELECT id,json FROM tx WHERE id=?').run(tx.id)
+      this.writeAttempt(tx,e,a)
+      this.db.prepare('INSERT INTO recoveries(runId,json) VALUES (?,?)').run(tx.runId,JSON.stringify(entry))
+      this.audit(tx.runId,'Replay finished',e.payload.id+' • '+(a.error??a.code))
+    })
+  }
+  private writeAttempt(tx:Transaction,e:Delivery,a:Attempt){
     const args = [e.payload.id, tx.id, tx.runId, e.payload.type, JSON.stringify(a)] as const
-    this.atomic(() => {
       this.save(tx)
       this.db.prepare('INSERT INTO log (eventId,txId,runId,type,attempt) VALUES (?,?,?,?,?)').run(...args)
       if (e.dead) this.db.prepare('INSERT OR REPLACE INTO dead VALUES (?,?,?,?,?)').run(...args)
       else if (e.done) this.db.prepare('DELETE FROM dead WHERE eventId=?').run(e.payload.id)
-    })
   }
   audit(id: number, action: string, detail: string) {
     this.db

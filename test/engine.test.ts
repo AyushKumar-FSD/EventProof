@@ -43,7 +43,13 @@ test('run all scenarios against real receivers, drain the queue and replay', asy
       const replay = await engine.replay(tx.id, tx.events.at(-1)!.payload.id, false)
       assert.equal(replay.verdict, 'Passed')
       assert.equal(engine.store.deadCount(), 0)
-      assert.equal(engine.store.run(result.id)!.stats.recovered, 1)
+      const saved=engine.store.run(result.id)!
+      assert.equal(saved.recovery!.stats.recovered,1)
+      assert.equal(saved.recovery!.verdict,'Passed')
+      assert.equal(saved.verdict,'Failed')
+      assert.deepEqual(saved.stats,result.stats)
+      assert.deepEqual(engine.store.originalTransactions(result.id),[tx])
+      assert.equal(engine.store.history(result.id).length,1)
     }
     if (['network', 'retry', 'timeout', 'crash'].includes(scenario)) {
       assert.equal(result.stats.attempts, 2)

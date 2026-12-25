@@ -9,7 +9,7 @@ import {
   ShieldX,
   XCircle,
 } from 'lucide-react'
-import { ok, rejected, scenarios, targets } from '../shared/model.js'
+import { ok, rejected, scenarios, targets, negative } from '../shared/model.js'
 import type { Attempt, Audit, Log, Outcome, Summary, Transaction } from '../shared/model.js'
 import {
   api,
@@ -241,7 +241,7 @@ export function Timeline({
                 'Detected issue',
                 tx.issues.join(' · ') ||
                   (tx.verdict === 'Unverified'
-                    ? 'Insufficient evidence'
+                    ? tx.inconclusive??'Insufficient evidence'
                     : tx.verdict === 'Running'
                       ? 'Evaluating…'
                       : 'None detected'),
@@ -290,7 +290,8 @@ export function Timeline({
               </button>
             </div>
             {e.dead && <p className="warning">In dead letter queue</p>}
-            {invalid && (
+            {e.probe && <p>Signature test · {e.probe}</p>}
+            {invalid && e.probe!=='control' && (
               <p className="issue">
                 <ShieldX size={15} /> Invalid signature injected
               </p>
@@ -303,8 +304,8 @@ export function Timeline({
             {e.attempts.map((a, i) => (
               <details key={i} className="attempt">
                 <summary>
-                  <span className={ok(a) || (invalid && rejected(a)) ? 'success' : 'issue'}>
-                    {ok(a) || (invalid && rejected(a)) ? <CheckCircle2 /> : <XCircle />}
+                  <span className={ok(a) || (negative(a.probe) && rejected(a)) ? 'success' : 'issue'}>
+                    {ok(a) || (negative(a.probe) && rejected(a)) ? <CheckCircle2 /> : <XCircle />}
                   </span>
                   <span>{clock(a.at)}</span>
                   <strong>{a.kind}</strong>

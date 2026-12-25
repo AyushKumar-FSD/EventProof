@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { baseline, defaults, localOnly, ok, rejected, scenarios, states, targets } from '../shared/model.js'
+import { baseline, defaults, localOnly, ok, rejected, negative, scenarios, states, targets } from '../shared/model.js'
 import type { Config, Delivery, Metrics, Outcome, Scenario, State, Transaction } from '../shared/model.js'
 
 export class UserError extends Error {}
@@ -81,6 +81,11 @@ export function plan(c: Config, runId: number, index: number): Transaction {
       break
     case 'invalid':
       state = 'none'
+      events = (['control','wrong key','modified body','expired','missing signature'] as const).map(probe=>{
+        const e=event('succeeded')
+        if(probe==='control') e.payload.data.transactionId+='_control'
+        return {...e,probe}
+      })
   }
   const expected = {
     state,
@@ -90,39 +95,44 @@ export function plan(c: Config, runId: number, index: number): Transaction {
   return { id, runId, scenario, expected, events, issues: [], verdict: 'Running' }
 }
 
-export function evaluate(tx: Transaction, demo?: Outcome) {
-  const issues: string[] = []
-  const attempts = tx.events.flatMap((e) => e.attempts).sort((a, b) => a.at + a.ms - (b.at + b.ms))
-  const latest = attempts.findLast(ok)?.result
-  tx.actual = demo ?? (latest && { state: latest.state, orders: latest.orders, refunds: latest.refunds })
-  if (tx.scenario === 'invalid') {
-    if (attempts.some(ok)) issues.push('Invalid signature accepted')
-    else if (!attempts.every(rejected)) issues.push('Signature rejection not confirmed')
+export function evaluate(tx: Transaction, verified?:Outcome, lookupRequired=false) {
+  const issues:string[]=[]
+  delete tx.inconclusive
+  const attempts=tx.events.flatMap(e=>e.attempts).sort((a,b)=>(a.sequence??0)-(b.sequence??0)||a.at-b.at)
+  const effects=attempts.filter(a=>a.probe!=='control' && ok(a))
+  const receipts=effects.flatMap(a=>a.result?[a.result]:[])
+  const last=effects.at(-1)?.result
+  const concurrent=tx.scenario==='concurrent'
+  const conflict=concurrent && !!last && receipts.some(r=>r.orders!==last.orders||r.refunds!==last.refunds||r.state!==last.state)
+  const incomplete=effects.length!==receipts.length
+  tx.actual=verified
+  if(!verified && !lookupRequired && last && !conflict && !incomplete)
+    tx.actual={state:last.state, orders:last.orders, refunds:last.refunds}
+  if(lookupRequired&&!verified) tx.inconclusive='The independent state lookup failed.'
+  else if(!verified&&conflict) tx.inconclusive='Concurrent receipts disagree on the final state.'
+  else if(!verified&&incomplete) tx.inconclusive='A successful delivery omitted its state receipt.'
+  if(tx.scenario==='invalid'){
+    const control=tx.events.find(e=>e.probe==='control')
+    if(!control?.attempts.some(ok)) tx.inconclusive='The valid control was not accepted. Signature rejection is inconclusive.'
+    for(const e of tx.events.filter(e=>negative(e.probe))){
+      if(e.attempts.some(ok)) issues.push('Invalid signature accepted • '+e.probe)
+      else if(!e.attempts.some(rejected)) tx.inconclusive='Signature rejection could not be confirmed.'
+    }
   }
-  for (const e of tx.events) {
-    if (e.dead) issues.push(e.payload.type + ' was not delivered')
-  }
-  const receipts = attempts.flatMap((a) => (a.result ? [a.result] : []))
-  if (
-    receipts.some((r, i) => {
-      if (!i) return false
-      const prev = receipts[i - 1]
-      return (
-        prev.state !== 'pending' &&
-        prev.state !== 'none' &&
-        prev.state !== r.state &&
-        !(prev.state === 'succeeded' && r.state === 'refunded')
-      )
-    })
-  )
-    issues.push('Payment regressed after a terminal state')
+  for(const e of tx.events) if(e.dead && tx.scenario!=='invalid') issues.push(e.payload.type+' was not delivered')
+  if(!concurrent && receipts.some((r,i)=>{
+    if(!i)return false
+    const prev=receipts[i-1]
+    return prev.state!=='pending' && prev.state!=='none' && prev.state!==r.state && !(prev.state==='succeeded'&&r.state==='refunded')
+  })) issues.push('Payment regressed after a terminal state')
+  const b=tx.expected
+  if(Math.max(tx.actual?.orders??0,...receipts.map(r=>r.orders))>b.orders) issues.push(b.orders?'Duplicate order created':'Unexpected order created')
+  if(Math.max(tx.actual?.refunds??0,...receipts.map(r=>r.refunds))>b.refunds) issues.push('Excess refund processed')
   if (tx.actual) {
     const a = tx.actual,
       b = tx.expected
-    if (a.orders > b.orders) issues.push(b.orders ? 'Duplicate order created' : 'Unexpected order created')
     if (a.orders < b.orders && !issues.length) issues.push('Missing order')
-    if (a.refunds !== b.refunds)
-      issues.push(a.refunds > b.refunds ? 'Excess refund processed' : 'Missing refund')
+    if(a.refunds<b.refunds)issues.push('Missing refund')
     if (
       a.state !== b.state &&
       a.state !== 'none' &&
@@ -132,7 +142,7 @@ export function evaluate(tx: Transaction, demo?: Outcome) {
     if (!issues.length && a.state !== b.state) issues.push('Missing payment state')
   }
   tx.issues = issues
-  tx.verdict = issues.length ? 'Failed' : tx.actual || tx.scenario === 'invalid' ? 'Passed' : 'Unverified'
+  tx.verdict = issues.length ? 'Failed' : tx.inconclusive?'Unverified':tx.actual || tx.scenario === 'invalid' ? 'Passed' : 'Unverified'
 }
 
 export function measure(transactions: Transaction[], peak: number, seconds: number): Metrics {
@@ -170,10 +180,18 @@ export function measure(transactions: Transaction[], peak: number, seconds: numb
     }
     for (const e of tx.events) {
       s.events++
-      let seen = false,
-        failed = false,
-        recovered = false
-      for (const a of e.attempts) {
+      let failed=false, recovered=false
+      // A parallel batch has one original and N−1 repeats, regardless of response order.
+      let seen=false
+      const attempts=[...e.attempts].sort((a,b)=>(a.sequence??0)-(b.sequence??0)||a.at-b.at)
+      const batch=tx.scenario==='concurrent'?attempts.filter(a=>a.kind!=='replay'&&a.result):[]
+      if(batch.length && batch.every(a=>a.result?.duplicate!==undefined)){
+        const flagged=batch.filter(a=>a.result?.duplicate).length
+        s.tp+=Math.min(batch.length-1,flagged)
+        s.fp+=Number(flagged===batch.length)
+        s.fn+=Math.max(0,batch.length-1-flagged)
+      }
+      for (const a of attempts) {
         if (a.kind !== 'withheld') {
           s.attempts++
           if (a.kind !== 'replay') initial++
@@ -185,8 +203,9 @@ export function measure(transactions: Transaction[], peak: number, seconds: numb
         if (ok(a)) {
           s.delivered++
           if (failed) recovered = true
-        } else if (tx.scenario !== 'invalid' || !rejected(a)) failed = true
+        } else if (!negative(a.probe) || !rejected(a)) failed = true
         if (a.committedBeforeError) seen = true
+        if(batch.includes(a)){seen=true;continue}
         if (a.result) {
           if (a.result.duplicate === true) seen ? s.tp++ : s.fp++
           else if (a.result.duplicate === false && seen) s.fn++

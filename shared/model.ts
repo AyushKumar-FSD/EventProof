@@ -30,7 +30,7 @@ export const scenarios = {
   ],
   invalid: [
     'Invalid signature',
-    'Sign a confirmation with the wrong key.',
+    'Send a signed control and four invalid signature probes.',
     'Verify the signature and timestamp before processing the body.',
   ],
   crash: [
@@ -112,7 +112,10 @@ export const baseline = (s: Scenario) => states.some((state) => s === state)
 export const localOnly = (s: Scenario) => ['crash', 'retry', 'timeout', 'network', 'outage'].includes(s)
 export type Outcome = { state: State | 'none'; orders: number; refunds: number }
 export type Receipt = Outcome & { duplicate?: boolean }
+export type Probe = 'control' | 'wrong key' | 'modified body' | 'expired' | 'missing signature'
 export interface Attempt {
+  sequence?: number
+  probe?: Probe
   at: number
   kind: 'initial' | 'duplicate' | 'retry' | 'replay' | 'withheld'
   code: number
@@ -129,6 +132,7 @@ export interface Payment {
   data: { transactionId: string; amount: number; currency: 'INR'; state: State; version: number }
 }
 export interface Delivery {
+  probe?: Probe
   payload: Payment
   attempts: Attempt[]
   dead: boolean
@@ -141,6 +145,8 @@ export interface Transaction {
   scenario: Scenario
   expected: Outcome
   actual?: Outcome
+  verification?: 'ledger' | 'lookup' | 'receipts' | 'unavailable'
+  inconclusive?: string
   events: Delivery[]
   issues: string[]
   verdict: Verdict
@@ -165,7 +171,17 @@ export interface Metrics {
   rps: number
   states: Record<string, number>
 }
+export interface Recovery {
+  at:number
+  txId:string
+  eventId:string
+  verdict:Verdict
+  stats:Metrics
+  transaction:Transaction
+}
 export interface Run {
+  recovery?: Omit<Recovery,'transaction'>
+  verificationUrl?: string
   id: number
   started: number
   ended?: number
@@ -200,6 +216,7 @@ export interface Log {
   dead: boolean
 }
 export const ok = (a: Attempt) => a.code >= 200 && a.code < 300
+export const negative = (probe?:Probe) => !!probe && probe !== 'control'
 export const rejected = (a: Attempt) => [400, 401, 403].includes(a.code)
 export const ratio = (n: number, d: number) => (d ? Number(((100 * n) / d).toFixed(2)) : null)
 export function rates(s: Metrics) {
