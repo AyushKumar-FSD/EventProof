@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+echo 'Starting the EventProof single-container service.'
 export PUBLIC_ORIGIN="${RENDER_EXTERNAL_URL:?Render must supply the public HTTPS origin}"
 export REVISION="${RENDER_GIT_COMMIT:-development}"
 export PORT="${PORT:-10000}" EVENTPROOF_CONTAINER=1 EVENTPROOF_EPHEMERAL=1
@@ -27,6 +28,7 @@ for i in {1..60}; do
 done
 createuser --no-superuser --no-createdb --no-createrole eventproof
 createdb --owner=eventproof eventproof
+echo "PostgreSQL ready. Starting EventProof and workers on port $PORT."
 export DATABASE_URL="postgresql://eventproof@localhost/eventproof?host=$socket"
 
 for service in worker worker main; do

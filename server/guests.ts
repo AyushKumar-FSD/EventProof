@@ -110,8 +110,14 @@ export class Guests {
   }
   check(req: IncomingMessage) {
     const { host, origin } = req.headers
+    // The internal readiness probe can send the bound port in the Host header.
+    const probe =
+      req.method === 'GET' &&
+      req.url === '/healthz' &&
+      origin === undefined &&
+      host === new URL(this.origin).hostname + ':' + req.socket.localPort
     if (
-      'https://' + host !== this.origin ||
+      (!probe && 'https://' + host !== this.origin) ||
       ((origin !== undefined || req.method === 'POST') && origin !== this.origin)
     )
       throw new Refusal(403, 'Forbidden origin.')

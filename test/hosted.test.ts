@@ -87,6 +87,20 @@ test(
         req.end(body ? JSON.stringify(body) : undefined)
       })
     assert.equal((await call('/healthz')).data.mode, 'hosted')
+    const probeHost = 'eventproof.test:' + new URL(app.url).port
+    const probe = (path: string, host: string) =>
+      new Promise<number>((resolve, reject) => {
+        const req = request(app.url + path, { headers: { host } }, (res) => {
+          res.resume()
+          resolve(res.statusCode!)
+        })
+        req.on('error', reject)
+        req.end()
+      })
+    assert.equal(await probe('/healthz', probeHost), 200)
+    assert.equal(await probe('/healthz', 'other.test:' + new URL(app.url).port), 403)
+    assert.equal(await probe('/', probeHost), 403)
+    assert.equal(await probe('/api/summary', probeHost), 403)
     assert.equal((await call('/api/summary')).status, 401)
     assert.equal((await call('/', '', undefined, { host: 'evil.test' })).status, 403)
     const first = await call('/')
