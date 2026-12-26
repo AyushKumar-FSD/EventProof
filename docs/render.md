@@ -1,6 +1,6 @@
 # Run EventProof on Render Free
 
-[Deploy to Render](https://render.com/deploy?repo=https://github.com/AyushKumar-FSD/EventProof) · [Instant browser fallback](https://ayushkumar-fsd.github.io/EventProof/) · [Deployment files](../render.yaml)
+[Try the deployed service](https://eventproof-ha8y.onrender.com/#guide) · [Deploy your own copy](https://render.com/deploy?repo=https://github.com/AyushKumar-FSD/EventProof) · [Instant browser fallback](https://ayushkumar-fsd.github.io/EventProof/) · [Deployment files](../render.yaml)
 
 Use this for a recruiter demo with real HTTP delivery and simulated INR payments. A single temporary container runs the dashboard, Node API, PostgreSQL 17 and two queue workers. Visitors need only a browser. No separate managed database, persistent volume, worker service, domain or payment gateway is needed.
 

@@ -85,6 +85,22 @@ A dash or JSON null means no eligible denominator. Manual replays have a separat
 
 [Raw observations](../hosted-local-results.json) cover three paired trials with eight payments, four simultaneous copies per payment and four parallel payments. All 192 HTTP deliveries succeeded. The faulty receiver produced 0/24 consistent payments. The corrected receiver produced 24/24 and identified 72/72 repeats with zero false positives. Both reached 16 in-flight requests. The median of the corrected receiver's three per-run P95s was 67.95 ms. The first trial includes startup costs. These are small local samples, unsuitable for predicting cloud throughput.
 
-Use `npm run benchmark:hosted` with a disposable `TEST_DATABASE_URL` for the local version. The [harness](../deploy/benchmark.mjs) creates a temporary schema, two worker loops and the real guest API on loopback. The local test exercises PostgreSQL 17 and HTTP directly. [The deployment check](../deploy/verify.mjs) repeats the workload over HTTPS on ARM with two separate worker containers. It also verifies guest separation and outage recovery. Those checks are outside the 192 deliveries. The optional Oracle job records new values and revision in its own Actions summary after deployment. Do not describe these local results as Oracle measurements.
+Use `npm run benchmark:hosted` with a disposable `TEST_DATABASE_URL` for the local version. The [harness](../deploy/benchmark.mjs) creates a temporary schema, two worker loops and the real guest API on loopback. The local test exercises PostgreSQL 17 and HTTP directly. [The deployment check](../deploy/verify.mjs) repeats the workload over HTTPS on ARM with two separate worker containers. It also verifies guest separation and outage recovery. Those checks are outside the 192 deliveries.
+
+## Render Free deployment
+
+The [saved cloud run](../render-results.json) used revision [4f4e088](https://github.com/AyushKumar-FSD/EventProof/commit/4f4e088394d37ae0854de86a1e9d753d52b810e8) on one Singapore instance with 0.1 CPU and 512 MB RAM. The test client called the public API over HTTPS. Delivery timings measure signed HTTP on loopback within that instance. They exclude visitor network latency and cold starts.
+
+Each of three paired trials used eight payments per receiver, four simultaneous copies per payment and four payments in parallel. All 192 deliveries received a successful response.
+
+| Across three trials | Faulty | Corrected |
+| --- | ---: | ---: |
+| Consistent payments | 0/24 | 24/24 |
+| Repeats flagged correctly | 0/72 | 72/72 |
+| Peak simultaneous attempts | 16 | 16 |
+| Median requests per second | 28.09 | 26.82 |
+| Median of trial P95s | 398.65 ms | 299.10 ms |
+
+The same verification recovered an outage, checked cross-session isolation and saw both worker processes complete jobs. These are short demonstration trials. Hosted performance varies with shared CPU availability. To reproduce on your own service, run `npm run verify:hosted -- https://YOUR-SERVICE.onrender.com`. The live workflow also records its revision and observations in the GitHub Actions summary.
 
 [Return to EventProof](../README.md)

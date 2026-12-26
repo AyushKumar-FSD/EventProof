@@ -1,6 +1,6 @@
 # EventProof
 
-**[Launch interactive demo](https://ayushkumar-fsd.github.io/EventProof/)** · [Try the guided comparison](https://ayushkumar-fsd.github.io/EventProof/#guide) · [![Build, Docker and deployment](https://github.com/AyushKumar-FSD/EventProof/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/AyushKumar-FSD/EventProof/actions/workflows/checks.yml)
+**[Try live HTTP and PostgreSQL](https://eventproof-ha8y.onrender.com/#guide)** · [Instant browser demo](https://ayushkumar-fsd.github.io/EventProof/#guide) · [![Build, Docker and deployment](https://github.com/AyushKumar-FSD/EventProof/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/AyushKumar-FSD/EventProof/actions/workflows/checks.yml)
 
 **Can two HTTP 200 responses hide a duplicate order?** A customer pays ₹1,000 once. The gateway sends the same confirmation twice. Both requests succeed, but a shop that creates an order on every delivery now owes the customer two shipments.
 
@@ -12,17 +12,17 @@ EventProof lets you reproduce this bug, inspect the committed effects and run th
 
 ## Explore without installing
 
-Open the [live demo](https://ayushkumar-fsd.github.io/EventProof/) and click **Compare backends**. Run any of the 27 scenarios, inspect transactions and recover a missing event. Each browser tab starts with its own temporary SQLite database. Reloading resets the session.
+Open the [live demo](https://eventproof-ha8y.onrender.com/#guide) and click **Compare backends**. Follow a ₹1,000 payment through both receivers, inspect the order counts and download a report. Try any of the 27 scenarios or submit a background job. No login or gateway account is required.
 
-The Pages demo simulates HTTP responses and transport faults in the browser. Its timings measure browser execution. The load experiment charts use recorded Node.js benchmarks.
+**First visit after inactivity?** The free server may need about a minute to start. The [instant browser demo](https://ayushkumar-fsd.github.io/EventProof/#guide) simulates HTTP in a temporary SQLite database per tab. Reloading that version starts a new session.
 
 ### Live HTTP and PostgreSQL
 
-The [hosted edition](docs/hosting.md) serves the dashboard over HTTPS and gives each guest a two-hour workspace. Try **Compare backends**, download the report, then recover an outage and queue an independent worker job. The receivers handle real signed HTTP requests inside the server. PostgreSQL stores interactive history, payment effects, worker jobs and reports. No gateway account or customer data is needed.
+The [hosted edition](docs/render.md) serves the dashboard over HTTPS. Two built-in receivers handle real signed HTTP requests inside the server. PostgreSQL 17 stores interactive history, payment effects, worker jobs and reports. Two worker processes run alongside the API in one free service. Guest history lasts up to two hours and clears whenever the instance sleeps or restarts. Export reports before leaving.
 
 **[Deploy to Render Free](https://render.com/deploy?repo=https://github.com/AyushKumar-FSD/EventProof)** · [Free hosting guide](docs/render.md) · [Optional VM deployment](docs/hosting.md)
 
-The Render demo runs PostgreSQL 17 and both workers inside a single free web service. Guest history lasts up to two hours and clears whenever the instance sleeps or restarts. Export your reports before leaving. The browser demo shows **Try live HTTP** once an operator connects a verified deployment. The separate [ARM64 Docker check](https://github.com/AyushKumar-FSD/EventProof/actions/runs/51828068454/job/160230219109) verifies the VM configuration through Caddy.
+In a [measured Render run](render-results.json), both receivers acknowledged all 192 total deliveries. The corrected receiver kept 24 of 24 payments consistent and identified all 72 repeats. The intentionally faulty receiver kept 0 of 24 consistent. See [the workload and limits](docs/benchmarking.md#render-free-deployment).
 
 ## Run it locally
 
@@ -41,7 +41,7 @@ Open the [local dashboard](http://127.0.0.1:3000). The first launch runs [25 dem
 1. Choose **Compare backends** on the dashboard. This sends two copies of one confirmation to each receiver. Both accept both deliveries.
 2. Select **Play** or a delivery step. Compare event IDs within one receiver and inspect the order count after each acknowledgement. The faulty receiver records two orders. The corrected receiver records one.
 3. Expand **Receiver logic** and open **Inspect transaction**. Review the expected outcome, measured state, diagnosis and correction. The corrected receiver commits the event claim and the order together.
-4. Try **Server crash** in the [guided demo](https://ayushkumar-fsd.github.io/EventProof/#guide). Look for an order committed before the 500. A retry can recover delivery and still duplicate a business operation. Also try **Out-of-order events**, **Invalid signature** and **Double refund**.
+4. Try **Server crash** in the [guided demo](https://eventproof-ha8y.onrender.com/#guide). Look for an order committed before the 500. A retry can recover delivery and still duplicate a business operation. Also try **Out-of-order events**, **Invalid signature** and **Double refund**.
 5. For recovery, choose **New simulation → Endpoint outage → Corrected backend**. Run it, open the new item in **Dead letter queue**, and choose **Recover event**. Compare the failed original with the replay, then export JSON from the run report.
 
 ![Side-by-side demo showing two acknowledged deliveries, two orders on the left and one on the right](docs/screenshots/comparison.jpg)

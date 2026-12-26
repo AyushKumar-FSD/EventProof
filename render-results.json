@@ -1,0 +1,93 @@
+{
+  "measuredAt": "2026-12-26T06:47:29.643Z",
+  "environment": "https://eventproof-ha8y.onrender.com",
+  "revision": "4f4e088394d37ae0854de86a1e9d753d52b810e8",
+  "config": {
+    "scenario": "concurrent",
+    "count": 8,
+    "copies": 4,
+    "concurrency": 4
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "target": "faulty",
+      "attempts": 32,
+      "consistent": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 24,
+      "peak": 16,
+      "rps": 14.21,
+      "p95": 886.6,
+      "meanMs": 485.98
+    },
+    {
+      "trial": 1,
+      "target": "fixed",
+      "attempts": 32,
+      "consistent": 8,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "peak": 16,
+      "rps": 26.82,
+      "p95": 299.1,
+      "meanMs": 181.94
+    },
+    {
+      "trial": 2,
+      "target": "faulty",
+      "attempts": 32,
+      "consistent": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 24,
+      "peak": 16,
+      "rps": 28.09,
+      "p95": 290,
+      "meanMs": 167.58
+    },
+    {
+      "trial": 2,
+      "target": "fixed",
+      "attempts": 32,
+      "consistent": 8,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "peak": 16,
+      "rps": 35.4,
+      "p95": 297.42,
+      "meanMs": 196.07
+    },
+    {
+      "trial": 3,
+      "target": "faulty",
+      "attempts": 32,
+      "consistent": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 24,
+      "peak": 16,
+      "rps": 31.78,
+      "p95": 398.65,
+      "meanMs": 209.5
+    },
+    {
+      "trial": 3,
+      "target": "fixed",
+      "attempts": 32,
+      "consistent": 8,
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "peak": 16,
+      "rps": 24.75,
+      "p95": 395.44,
+      "meanMs": 215.95
+    }
+  ],
+  "recovery": "Passed",
+  "workerCount": 2
+}

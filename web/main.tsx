@@ -156,7 +156,9 @@ function Setup({ hosted = false }: { hosted?: boolean }) {
           External testing requires a dedicated receiver configured by the operator and verified by its owner.
           Only use it with permission. Never enter customer data or real credentials.
         </p>
-        <a href={repository + '/blob/main/docs/hosting.md#guardrails-and-optional-external-receiver'}>Endpoint verification</a>
+        <a href={repository + '/blob/main/docs/hosting.md#guardrails-and-optional-external-receiver'}>
+          Endpoint verification
+        </a>
       </section>
     )
   if (demo)
@@ -541,7 +543,12 @@ function App() {
               <span>
                 <b>Interactive sandbox</b> · Simulated HTTP in this tab. Reload to reset.
               </span>
-              <a className="text-link" href={liveURL ?? repository} target="_blank" rel="noreferrer">
+              <a
+                className="text-link"
+                href={liveURL ? liveURL.replace(/\/$/, '') + '/#guide' : repository}
+                target="_blank"
+                rel="noreferrer"
+              >
                 {liveURL ? 'Try live HTTP ↗' : 'GitHub ↗'}
               </a>
             </div>

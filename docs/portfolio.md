@@ -1,6 +1,6 @@
 # Presenting EventProof
 
-[Live demo](https://ayushkumar-fsd.github.io/EventProof/) · [Source and setup](../README.md)
+[Live HTTP demo](https://eventproof-ha8y.onrender.com/#guide) · [Browser fallback](https://ayushkumar-fsd.github.io/EventProof/#guide) · [Source and setup](../README.md)
 
 ## Two-minute interview walkthrough
 
@@ -27,6 +27,6 @@
 - **Can a 2xx prove an order exists?** It confirms an acknowledgement. For stronger evidence compare the expected effects with a committed ledger read. A custom state endpoint depends on how the receiver implements it.
 - **How can concurrent responses mislead a test?** A slow response can describe an earlier state. The evaluator checks every receipt, scores duplicate flags across the batch and leaves ambiguous outcomes unverified.
 - **Why keep SQLite and PostgreSQL?** SQLite makes the interactive lab easy to reproduce. PostgreSQL coordinates claims across processes. Job execution can repeat after lease expiry, so the distributed path only runs disposable demo workloads.
-- **What remains outside the experiment?** Real money, public deployment, external capacity guarantees and exactly-once execution across independent services. The controlled tests demonstrate specific invariants and failure modes.
+- **What does the public demo measure?** The Render API sends real HTTP to receivers inside the service. PostgreSQL stores guest history and payment effects until expiry or restart. Real money, third-party network latency, external capacity guarantees and exactly-once execution across independent services remain outside this experiment.
 
 [Back to the project](../README.md)
