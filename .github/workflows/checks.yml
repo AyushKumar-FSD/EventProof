@@ -122,7 +122,8 @@ jobs:
           docker run -d --name preview --memory 512m --memory-swap 512m --cpus 0.1 \
             -p 127.0.0.1:10000:10000 -e RENDER_EXTERNAL_URL=https://preview.onrender.com \
             -e RENDER_GIT_COMMIT="$GITHUB_SHA" eventproof-preview
-          curl -fsS --retry 30 --retry-connrefused --retry-delay 2 -H 'Host: preview.onrender.com' http://127.0.0.1:10000/healthz
+          # Docker's published port can reset connections until initdb and the API finish starting.
+          curl -fsS --retry 45 --retry-all-errors --retry-delay 2 --max-time 5 -H 'Host: preview.onrender.com' http://127.0.0.1:10000/healthz
           EXPECT_REVISION="$GITHUB_SHA" node --input-type=module <<'JS'
           import {verify} from './deploy/verify.mjs'
           await verify('https://preview.onrender.com', 'http://127.0.0.1:10000')
