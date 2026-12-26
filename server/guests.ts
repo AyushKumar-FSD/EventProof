@@ -101,6 +101,13 @@ export class Guests {
     if (used > max) throw new Refusal(429, 'Demo limit reached. Try again in a minute.')
     this.buckets.set(key, used)
   }
+  private client(req: IncomingMessage) {
+    // Render terminates TLS through Cloudflare. The VM deployment uses Caddy.
+    return (
+      (process.env.RENDER_EXTERNAL_URL ? req.headers['cf-connecting-ip'] : req.headers['x-real-ip']) ??
+      req.socket.remoteAddress
+    )
+  }
   check(req: IncomingMessage) {
     const { host, origin } = req.headers
     if (
@@ -108,8 +115,7 @@ export class Guests {
       ((origin !== undefined || req.method === 'POST') && origin !== this.origin)
     )
       throw new Refusal(403, 'Forbidden origin.')
-    // Only the private reverse proxy can reach this listener. It replaces this header.
-    const ip = req.headers['x-real-ip'] ?? req.socket.remoteAddress
+    const ip = this.client(req)
     this.limit('all', 2400)
     this.limit('ip/' + ip, 360)
     if (req.method === 'POST') {
@@ -125,7 +131,7 @@ export class Guests {
         .rowCount
     )
       return
-    this.limit('new/' + (req.headers['x-real-ip'] ?? req.socket.remoteAddress), 8)
+    this.limit('new/' + this.client(req), 8)
     this.limit('new', 40)
     const token = randomBytes(32).toString('hex')
     const created = await this.queue.db.query(

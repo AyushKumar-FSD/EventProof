@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: eventproof
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: off

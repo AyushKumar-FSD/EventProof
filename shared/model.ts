@@ -270,6 +270,7 @@ export interface Run {
   endpoint?: string
 }
 export interface Summary {
+  ephemeral?: boolean
   expires?: number
   queue?: boolean
   runs: Run[]

@@ -9,5 +9,6 @@ docs
 *.key
 *.p12
 *.ppk
-deploy
+deploy/*
+!deploy/render.sh
 .github

@@ -106,9 +106,36 @@ jobs:
         run: docker compose logs --tail 60
       - if: always()
         run: docker compose down
+  single:
+    name: Single-container PostgreSQL demo
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test the Render image under constrained CPU and memory
+        run: |
+          docker build -f deploy/Dockerfile.render -t eventproof-preview .
+          docker run -d --name preview --memory 512m --memory-swap 512m --cpus 0.1 \
+            -p 127.0.0.1:10000:10000 -e RENDER_EXTERNAL_URL=https://preview.onrender.com \
+            -e RENDER_GIT_COMMIT="$GITHUB_SHA" eventproof-preview
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 2 -H 'Host: preview.onrender.com' http://127.0.0.1:10000/healthz
+          EXPECT_REVISION="$GITHUB_SHA" node --input-type=module <<'JS'
+          import {verify} from './deploy/verify.mjs'
+          await verify('https://preview.onrender.com', 'http://127.0.0.1:10000')
+          JS
+          docker stats --no-stream preview
+          docker exec preview bash -c '! pg_isready -h 127.0.0.1 -p 5432'
+          docker stop -t 20 preview
+          test "$(docker inspect -f '{{.State.ExitCode}}' preview)" = 0
+      - if: failure()
+        run: docker logs --tail 80 preview
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'AyushKumar-FSD/EventProof'
-    needs: [verify, arm]
+    needs: [verify, arm, single]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -123,7 +150,7 @@ jobs:
       - id: publish
         uses: actions/deploy-pages@v5
   live:
-    name: Check the opt-in Oracle rollout
+    name: Check the live HTTP rollout
     needs: deploy
     if: vars.EVENTPROOF_LIVE_URL != ''
     runs-on: ubuntu-latest
@@ -142,7 +169,7 @@ jobs:
             if curl -fsS --max-time 5 "$ORIGIN/healthz" | jq -e --arg sha "$GITHUB_SHA" '.revision == $sha'; then break; fi
             sleep 15
           done
-          RESULT_FILE="$RUNNER_TEMP/oci.json" node deploy/verify.mjs "$ORIGIN"
-          printf '### Oracle HTTP benchmark\n```json\n' >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/oci.json" >> "$GITHUB_STEP_SUMMARY"
+          RESULT_FILE="$RUNNER_TEMP/live.json" node deploy/verify.mjs "$ORIGIN"
+          printf '### Hosted HTTP benchmark\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/live.json" >> "$GITHUB_STEP_SUMMARY"
           printf '```\n' >> "$GITHUB_STEP_SUMMARY"

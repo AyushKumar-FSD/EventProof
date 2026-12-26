@@ -152,7 +152,12 @@ async function serve(
         }
         if (p.startsWith('/api/')) {
           const result = await query(workspace!.engine, p, s, !!queue)
-          if (session && p === '/api/summary') return json({ ...result, expires: session.expires })
+          if (session && p === '/api/summary')
+            return json({
+              ...result,
+              expires: session.expires,
+              ephemeral: process.env.EVENTPROOF_EPHEMERAL === '1',
+            })
           if (result !== undefined) {
             if (p === '/api/report')
               res.setHeader(

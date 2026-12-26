@@ -146,7 +146,7 @@ function Setup({ hosted = false }: { hosted?: boolean }) {
         <h2>Live sandbox</h2>
         <p>
           Both built-in receivers process signed HTTP requests on this server. Only simulated INR payments are
-          used. Your session lasts two hours. Export reports before it expires.
+          used. Sessions last up to two hours. Export reports before leaving.
         </p>
         <p>
           Run up to 20 payments with four parallel transactions, four copies, a 1,500 ms delay and a 500 ms
@@ -156,7 +156,7 @@ function Setup({ hosted = false }: { hosted?: boolean }) {
           External testing requires a dedicated receiver configured by the operator and verified by its owner.
           Only use it with permission. Never enter customer data or real credentials.
         </p>
-        <a href={repository + '/blob/main/docs/hosting.md'}>Deployment and endpoint verification</a>
+        <a href={repository + '/blob/main/docs/hosting.md#guardrails-and-optional-external-receiver'}>Endpoint verification</a>
       </section>
     )
   if (demo)
@@ -550,8 +550,12 @@ function App() {
             <div className="demo-info">
               <Radio size={17} />
               <span>
-                <b>Live HTTP · PostgreSQL</b> · Test payments only. Guest data expires at{' '}
-                {new Date(summary.expires).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+                <b>Live HTTP · PostgreSQL</b> · Test payments only.{' '}
+                {summary.ephemeral
+                  ? 'Export reports before leaving. Data resets on sleep, restart or after two hours.'
+                  : 'Guest data expires at ' +
+                    new Date(summary.expires).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
+                    '.'}
               </span>
               <a className="text-link" href="#guide">
                 Try live demo →

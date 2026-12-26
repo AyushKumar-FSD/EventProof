@@ -1,5 +1,7 @@
 # Host the live EventProof demo on Oracle Cloud
 
+For a single free service without an Oracle account, follow the [Render guide](render.md). This page covers the optional persistent VM installation.
+
 [Open the browser sandbox](https://ayushkumar-fsd.github.io/EventProof/) · [Source](../README.md) · [Review the latest checks](https://github.com/AyushKumar-FSD/EventProof/actions)
 
 Recruiters need only a browser. They can compare both receivers, replay webhooks, inspect signed HTTP delivery outcomes and download reports. The two receivers run inside the Node container on loopback. No money moves. PostgreSQL, the workers and the API have no published ports. Caddy owns ports 80 and 443.

@@ -20,7 +20,9 @@ The Pages demo simulates HTTP responses and transport faults in the browser. Its
 
 The [hosted edition](docs/hosting.md) serves the dashboard over HTTPS and gives each guest a two-hour workspace. Try **Compare backends**, download the report, then recover an outage and queue an independent worker job. The receivers handle real signed HTTP requests inside the server. PostgreSQL stores interactive history, payment effects, worker jobs and reports. No gateway account or customer data is needed.
 
-The [ARM64 Docker check](https://github.com/AyushKumar-FSD/EventProof/actions/runs/51828068454/job/160230219109) verifies this stack through Caddy. The browser demo shows **Try live HTTP** once an operator connects a verified deployment. See the [Oracle walkthrough](docs/hosting.md) for the account requirements, cost checks, rollout and shutdown.
+**[Deploy to Render Free](https://render.com/deploy?repo=https://github.com/AyushKumar-FSD/EventProof)** · [Free hosting guide](docs/render.md) · [Optional VM deployment](docs/hosting.md)
+
+The Render demo runs PostgreSQL 17 and both workers inside a single free web service. Guest history lasts up to two hours and clears whenever the instance sleeps or restarts. Export your reports before leaving. The browser demo shows **Try live HTTP** once an operator connects a verified deployment. The separate [ARM64 Docker check](https://github.com/AyushKumar-FSD/EventProof/actions/runs/51828068454/job/160230219109) verifies the VM configuration through Caddy.
 
 ## Run it locally
 
@@ -76,7 +78,7 @@ The default [CI suite](eventproof.config.json) tests the corrected receiver. An 
 
 ## Boundaries
 
-Keep the default single-operator Node server on loopback. For public access use the separate [hosted stack](compose.hosted.yaml) with an exact HTTPS origin, isolated guest cookies, workload limits and expiry. Public guests cannot submit arbitrary URLs. An operator-configured external sandbox requires receiver consent and explicit user authorization. The background queue is restricted to built-in receivers. Keep live transactions, personal data and real credentials out of all demos. Crash scenarios inject failures at specific processing stages.
+Keep the default single-operator Node server on loopback. For public access use the [Render configuration](render.yaml) or [hosted VM stack](compose.hosted.yaml) with an exact HTTPS origin, isolated guest cookies, workload limits and expiry. Public guests cannot submit arbitrary URLs. An operator-configured external sandbox requires receiver consent and explicit user authorization. The background queue is restricted to built-in receivers. Keep live transactions, personal data and real credentials out of all demos. Crash scenarios inject failures at specific processing stages.
 
 [MIT license](LICENSE) · Copyright © 2026 EventProof contributors
 
